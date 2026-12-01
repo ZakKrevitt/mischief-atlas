@@ -23,8 +23,8 @@ import { extname, join } from "node:path";
 import {
   MISCHIEF_MODEL,
   MischiefError,
+  billingOutcome,
   createBatchGuard,
-  createBudget,
   download,
   estimateCostUsd,
   mapWithConcurrency,
@@ -32,10 +32,8 @@ import {
   shouldStopBatch,
   poll,
   submit,
-  type Approval,
   type ClientOptions,
   type Duration,
-  type Reservation,
   type Resolution,
   type VideoJob,
 } from "../mischief.ts";
@@ -158,41 +156,13 @@ export interface RunOptions {
   concurrency?: number;
   only?: string[];
   retryFailed?: boolean;
-  /** Asked once when the planned spend passes $5. */
-  confirm?: (plannedUsd: number) => Promise<boolean> | boolean;
-  confirmAboveUsd?: number;
-  hardStopUsd?: number;
   onCell?: (cell: Cell, manifest: Manifest) => void;
 }
 
-/** Runs every pending cell, three at a time, inside the spend guard. Returns the updated manifest. */
+/** Runs every pending cell, three at a time. Returns the updated manifest. */
 export async function runAtlas(dir: string, manifest: Manifest, opts: RunOptions = {}): Promise<Manifest> {
   const engine = opts.engine ?? mischiefEngine;
-  const { cells, plannedUsd, perClip } = pending(manifest, opts);
-  const budget = createBudget({
-    confirmAboveUsd: opts.confirmAboveUsd ?? 5,
-    hardStopUsd: opts.hardStopUsd ?? 20,
-    confirm: opts.confirm,
-  });
-  // Commits the whole batch up front (asks once above $5); close() returns what it did not use.
-  const batch = await budget.approve(plannedUsd);
-  try {
-    return await runCells(dir, manifest, cells, perClip, engine, budget, batch, opts);
-  } finally {
-    batch.close();
-  }
-}
-
-async function runCells(
-  dir: string,
-  manifest: Manifest,
-  cells: Cell[],
-  perClip: number,
-  engine: Engine,
-  budget: ReturnType<typeof createBudget>,
-  batch: Approval,
-  opts: RunOptions,
-): Promise<Manifest> {
+  const { cells, perClip } = pending(manifest, opts);
 
   // One writer at a time: saves are chained so concurrent cells never interleave writes.
   let saving = Promise.resolve();
@@ -207,11 +177,9 @@ async function runCells(
   await mapWithConcurrency(cells, opts.concurrency ?? 3, async (cell) => {
     if (guard.stopped) return;
     const started = Date.now();
-    // A new submit holds its estimate on the budget; resuming a submitted job adds no spend.
-    let hold: Reservation | undefined;
+    // A submitted cell is polled, never submitted or paid for again.
     let job: VideoJob;
     if (cell.status !== "submitted") {
-      hold = budget.reserve(perClip, batch);
       try {
         job = await engine.submit(
           { image: join(dir, manifest.image), prompt: cell.prompt, duration: manifest.duration, resolution: manifest.resolution, seed: manifest.seed },
@@ -221,7 +189,7 @@ async function runCells(
         // A 4xx on submit is not billed: the cell stays planned. A 5xx or network error may
         // have started a job we have no id for, so the cell is failed and only an explicit
         // --retry-failed sends it again.
-        const outcome = hold.fail(err);
+        const outcome = billingOutcome(err);
         if (guard.failed(err)) stopCause ??= err;
         Object.assign(cell, outcome === "not_billed"
           ? { status: "planned", error: message(err) }
@@ -242,10 +210,8 @@ async function runCells(
       const clip = join("clips", `${cell.id}.mp4`);
       await writeFile(join(dir, clip), video);
       const cost = typeof done.usage?.cost === "number" ? done.usage.cost : null;
-      hold?.settle(cost);
       Object.assign(cell, { status: "done", clip, cost_usd: cost ?? perClip, cost_estimated: cost === null, wall_time_s: seconds(started), error: undefined });
     } catch (err) {
-      hold?.fail(err); // releases only when OpenRouter says the job ended unbilled
       const resumable = resumableJob(err);
       if (resumable && !isTerminal(err)) Object.assign(cell, { job_id: resumable.id, polling_url: resumable.polling_url });
       Object.assign(cell, { status: isTerminal(err) ? "failed" : "submitted", error: message(err), wall_time_s: seconds(started) });

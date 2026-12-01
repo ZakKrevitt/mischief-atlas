@@ -15,7 +15,6 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { createInterface } from "node:readline/promises";
 import { DURATIONS, RESOLUTIONS, estimateCostUsd, type Duration, type Resolution } from "../src/mischief.ts";
 import { MANIFEST, assertUniqueIds, loadManifest, openAtlas, pending, runAtlas, totals } from "../src/app/atlas.ts";
 import { buildAtlas } from "../src/app/build.ts";
@@ -39,7 +38,6 @@ const { values, positionals } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     offline: { type: "boolean", default: false },
     "retry-failed": { type: "boolean", default: false },
-    yes: { type: "boolean", default: false },
   },
 });
 
@@ -106,14 +104,6 @@ await runAtlas(dir, manifest, {
   engine: values.offline ? offlineEngine(dir, manifest) : undefined,
   only,
   retryFailed: values["retry-failed"],
-  confirm: async (usd) => {
-    if (values.yes) return true;
-    if (!process.stdin.isTTY) return false;
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await rl.question(`This run is planned at $${usd}. Go ahead? (y/N) `);
-    rl.close();
-    return /^y(es)?$/i.test(answer.trim());
-  },
   onCell: (cell) => {
     finished += 1;
     const what = cell.status === "done"
