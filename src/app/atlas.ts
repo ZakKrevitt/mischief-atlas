@@ -21,6 +21,7 @@ import { copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import {
+  downloadExpired,
   MISCHIEF_MODEL,
   MischiefError,
   billingOutcome,
@@ -230,13 +231,16 @@ export async function runAtlas(dir: string, manifest: Manifest, opts: RunOptions
   return manifest;
 }
 
-/** True only when OpenRouter says the job is over: failed, cancelled or expired, or its output is gone (410). */
+/**
+ * True only when OpenRouter says the job is over: failed, cancelled or expired, or its output is
+ * gone (a 410, or a download error after the job's expires_at). Resuming such a job can never work.
+ */
 export function isTerminal(err: unknown): boolean {
   if (!(err instanceof MischiefError)) return false;
   if (err.phase === "job") return true;
   const status = err.job?.status;
   if (status === "failed" || status === "cancelled" || status === "expired") return true;
-  return err.status === 410;
+  return err.status === 410 || downloadExpired(err);
 }
 
 function message(err: unknown): string {
