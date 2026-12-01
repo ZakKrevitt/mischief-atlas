@@ -326,3 +326,38 @@ test("a submit with no answer (5xx) marks the cell failed so a plain rerun does 
   assert.equal(again.log.submits.length, 0);
   assert.equal(log.submits, 1);
 });
+
+test("an outage stops the batch after 3 submits in a row fail with a 5xx; the rest stay planned", async () => {
+  const { dir, manifest } = await fixture(VERBS.slice(0, 10));
+  const { engine, log } = rejectingEngine(502);
+  await assert.rejects(runAtlas(dir, manifest, { engine, concurrency: 1 }), /Stopped: submits kept failing/);
+  assert.equal(log.submits, 3);
+  assert.equal(manifest.cells.filter((c) => c.status === "failed").length, 3);
+  assert.equal(manifest.cells.filter((c) => c.status === "planned" && !c.error).length, 7);
+});
+
+test("a 429 storm stops the batch too, and leaves every cell planned", async () => {
+  const { dir, manifest } = await fixture(VERBS.slice(0, 10));
+  const { engine, log } = rejectingEngine(429);
+  await assert.rejects(runAtlas(dir, manifest, { engine, concurrency: 1 }), /Stopped: submits kept failing/);
+  assert.equal(log.submits, 3);
+  assert.ok(manifest.cells.every((c) => c.status === "planned"));
+});
+
+test("an on-and-off outage stops the batch after 5 submits that may have been billed", async () => {
+  const { dir, manifest } = await fixture(VERBS.slice(0, 20));
+  const base = fakeEngine();
+  let n = 0;
+  const engine: Engine = {
+    ...base.engine,
+    async submit(req, client) {
+      if (n++ % 2) throw new MischiefError("OpenRouter 503 on POST /api/v1/videos: unavailable", 503, "", undefined, "submit");
+      return base.engine.submit(req, client);
+    },
+  };
+  await assert.rejects(runAtlas(dir, manifest, { engine, concurrency: 1 }), /Stopped: submits kept failing/);
+  assert.equal(n, 10, "5 good submits, 5 failed, then stop");
+  assert.equal(manifest.cells.filter((c) => c.status === "done").length, 5);
+  assert.equal(manifest.cells.filter((c) => c.status === "failed").length, 5);
+  assert.equal(manifest.cells.filter((c) => c.status === "planned").length, 10);
+});
