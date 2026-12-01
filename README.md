@@ -37,7 +37,7 @@ npm run atlas -- samples/robot.png --set character             # the real atlas,
 
 Open `media/atlas/robot/atlas.html` in a browser.
 
-Pick the verb set that fits your image: `--set scene` (the default) for a scene with surroundings such as water, smoke, cloth and sky, or `--set character` for one character on a plain backdrop.
+Pick the verb set that fits your image: `--set scene` (the default) for a scene with surroundings such as water, smoke, cloth and sky, or `--set character` for one soft character (puppet, plush or felt toy) on a plain backdrop.
 
 No start image? Make one (one image call, a few cents), then check it before spending on the atlas:
 
@@ -84,10 +84,10 @@ Two sets of 50, both in [src/app/verbs.ts](src/app/verbs.ts). Each prompt descri
 - World: gust, rain, snow, ripple, steam, flicker, sway, drift, scatter, spill, bloom, crumble
 - Time and mischief: timelapse, slow motion, freeze, melt, wobble, inflate, shrink, glitch, spin, levitate
 
-`--set character`, for one character on a plain backdrop, such as a puppet or toy. There is no world to move, so the World verbs become verbs about what the character is made of:
+`--set character`, for one soft character on a plain backdrop: a puppet, plush or felt toy. There is no world to move, so the World verbs become verbs about the soft material the character is made of:
 
 - Camera: push in, pull out, pan left, pan right, tilt up, tilt down, orbit, crane up, dolly zoom, handheld, whip pan, roll
-- Character: wake up, yawn, blink, stretch, wave, nod, shake head, shrug, look around, dance, jump, sneeze, startle, doze off, tip hat, walk
+- Character: wake up, yawn, blink, stretch, wave, nod, shake head, shrug, look around, dance, jump, sneeze, startle, doze off, bow, walk
 - Material: bristle, unravel, knit, squish, sag, shed, spring, glint, static, stop motion, spotlight, puff
 - Time and mischief: slow motion, freeze, melt, wobble, inflate, shrink, spin, levitate, glitch, multiply
 

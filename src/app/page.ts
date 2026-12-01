@@ -155,9 +155,10 @@ function renderCell(cell: Cell, assets: PageAssets): string {
   } else if (cell.status === "failed") {
     frame = `<div class="frame failed"><p class="empty">Failed: ${esc(shorten(cell.error ?? "no reason given"))}</p></div>`;
   } else {
-    frame = `<div class="frame"><p class="empty">${cell.status === "submitted" ? "Still generating" : "Not generated yet"}</p></div>`;
+    const text = cell.status === "submitted" ? "Still generating" : cell.error ? `Not sent: ${shorten(cell.error)}` : "Not generated yet";
+    frame = `<div class="frame"><p class="empty">${esc(text)}</p></div>`;
   }
-  const cost = cell.status === "done" ? `${money(cell.cost_usd ?? 0)}${cell.wall_time_s ? ` · ${Math.round(cell.wall_time_s)} s` : ""}` : "";
+  const cost = cell.status === "done" ? `${cell.cost_estimated ? "about " : ""}${money(cell.cost_usd ?? 0)}${cell.wall_time_s ? ` · ${Math.round(cell.wall_time_s)} s` : ""}` : "";
   return `
         <li class="cell" id="${esc(cell.id)}">
           ${frame}

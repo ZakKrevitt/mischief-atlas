@@ -84,7 +84,10 @@ export const VERBS: Verb[] = [
   { id: "levitate", verb: "Levitate", group: "Time and mischief", prompt: "Loose objects lift off the ground and float upward, turning slowly in the air." },
 ];
 
-/** For one character on a plain backdrop: camera, character, material and mischief verbs. */
+/**
+ * For one soft character on a plain backdrop (a puppet, plush or felt toy): camera, character,
+ * material and mischief verbs. The material verbs assume something soft and fibrous.
+ */
 export const CHARACTER_VERBS: Verb[] = [
   // Camera
   { id: "push-in", verb: "Push in", group: "Camera", prompt: "The camera pushes in slowly toward the character's face. The character holds still." },
@@ -101,7 +104,7 @@ export const CHARACTER_VERBS: Verb[] = [
   { id: "roll", verb: "Roll", group: "Camera", prompt: "The camera rolls slowly clockwise until the character is tilted at a steep angle." },
 
   // Character: what the character does.
-  { id: "wake-up", verb: "Wake up", group: "Character", prompt: "The sleepy character slowly opens its eyes, lifts its head and looks around." },
+  { id: "wake-up", verb: "Wake up", group: "Character", prompt: "The character slowly opens its eyes, lifts its head and looks around, as if waking up." },
   { id: "yawn", verb: "Yawn", group: "Character", prompt: "The character gives a huge, slow yawn and smacks its lips." },
   { id: "blink", verb: "Blink", group: "Character", prompt: "The character blinks twice, slowly. Everything else stays still." },
   { id: "stretch", verb: "Stretch", group: "Character", prompt: "The character stretches both arms high overhead, then lets them drop." },
@@ -115,17 +118,17 @@ export const CHARACTER_VERBS: Verb[] = [
   { id: "sneeze", verb: "Sneeze", group: "Character", prompt: "The character winds up and sneezes hard, jolting forward." },
   { id: "startle", verb: "Startle", group: "Character", prompt: "The character is startled: eyes go wide and it jumps back in surprise." },
   { id: "doze", verb: "Doze off", group: "Character", prompt: "The character's eyelids droop and its head slowly drops as it falls asleep." },
-  { id: "tip-hat", verb: "Tip hat", group: "Character", prompt: "The character lifts its hat a little with one hand, tips it politely and puts it back." },
+  { id: "bow", verb: "Bow", group: "Character", prompt: "The character bows politely from the waist, then straightens up." },
   { id: "walk", verb: "Walk", group: "Character", prompt: "The character walks a few steps toward the camera with a waddling gait." },
 
   // Material: the stuff the character is made of.
   { id: "bristle", verb: "Bristle", group: "Material", prompt: "The fibres of the character's surface bristle and stand up, then settle back down." },
   { id: "unravel", verb: "Unravel", group: "Material", prompt: "A loose thread pulls free and part of the character slowly unravels." },
-  { id: "knit", verb: "Knit", group: "Material", prompt: "Strands of yarn weave and knit themselves together, adding a scarf around the character's neck." },
+  { id: "knit", verb: "Knit", group: "Material", prompt: "Soft strands weave and knit themselves together, adding a scarf around the character's neck." },
   { id: "squish", verb: "Squish", group: "Material", prompt: "An unseen hand presses down on the character's head, squishing it soft, and it springs back." },
   { id: "sag", verb: "Sag", group: "Material", prompt: "The character slowly sags and slumps like a soft toy losing its stuffing." },
   { id: "shed", verb: "Shed", group: "Material", prompt: "Tiny fluffy fibres drift off the character and float in the air around it." },
-  { id: "spring", verb: "Spring", group: "Material", prompt: "The wire loops on the character bounce and boing like springs." },
+  { id: "spring", verb: "Spring", group: "Material", prompt: "Any loose, springy parts of the character bounce and boing like springs." },
   { id: "glint", verb: "Glint", group: "Material", prompt: "Light sweeps across the character and shiny parts catch it with a bright glint." },
   { id: "static", verb: "Static", group: "Material", prompt: "Static electricity makes every fibre on the character stand on end, crackling." },
   { id: "stop-motion", verb: "Stop motion", group: "Material", prompt: "The character moves in choppy stop-motion steps, like a puppet animated by hand." },

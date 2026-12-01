@@ -17,7 +17,7 @@ import { basename, extname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { DURATIONS, RESOLUTIONS, estimateCostUsd, type Duration, type Resolution } from "../src/mischief.ts";
-import { assertUniqueIds, openAtlas, pending, runAtlas, totals } from "../src/app/atlas.ts";
+import { MANIFEST, assertUniqueIds, loadManifest, openAtlas, pending, runAtlas, totals } from "../src/app/atlas.ts";
 import { buildAtlas } from "../src/app/build.ts";
 import { hasFfmpeg, offlineEngine } from "../src/app/media.ts";
 import { VERB_SETS, type Verb } from "../src/app/verbs.ts";
@@ -61,11 +61,22 @@ if (unknown.length) fail(`Unknown verb ids: ${unknown.join(", ")}. See src/app/v
 
 const name = basename(image, extname(image)) + (values.offline ? "-offline" : "");
 const dir = values.out ?? join("media", "atlas", name);
+const set = values.verbs ? `file:${basename(values.verbs)}` : values.set;
 
 if (values["dry-run"]) {
+  // An atlas already started here: show only what is left, at the settings it was started with.
+  if (existsSync(join(dir, MANIFEST))) {
+    const existing = await loadManifest(dir);
+    if (existing.set && existing.set !== set) fail(`${dir} was made with the "${existing.set}" verbs, not "${set}". Use --out to start a separate atlas.`);
+    const left = pending(existing, { only, retryFailed: values["retry-failed"] });
+    console.log(`Plan for ${dir} (already started, ${existing.duration} s at ${existing.resolution}): ${left.cells.length} clips left, ${left.toSubmit} new submits`);
+    for (const c of left.cells) console.log(`  ${c.id.padEnd(12)} ${c.status === "submitted" ? "(submitted, will be polled) " : ""}${c.prompt}`);
+    console.log(`Would cost about $${left.plannedUsd.toFixed(3)} ($${left.perClip} per new clip). Nothing was sent.`);
+    process.exit(0);
+  }
   const cells = verbs.filter((v) => !only || only.includes(v.id));
   const per = estimateCostUsd(duration, resolution);
-  console.log(`Plan for ${image}: ${cells.length} clips, ${duration} s at ${resolution}, seed ${seed}`);
+  console.log(`Plan for ${image}: ${cells.length} clips (${set} verbs), ${duration} s at ${resolution}, seed ${seed}`);
   for (const v of cells) console.log(`  ${v.id.padEnd(12)} ${v.prompt}`);
   console.log(`Would cost about $${(cells.length * per).toFixed(3)} ($${per} per clip). Nothing was sent.`);
   process.exit(0);
@@ -76,7 +87,7 @@ if (!values.offline && !process.env.OPENROUTER_API_KEY) {
 }
 if (values.offline && !hasFfmpeg()) fail("--offline makes its placeholder clips with ffmpeg, which is not installed.");
 
-const manifest = await openAtlas(dir, image, verbs, { duration, resolution, seed, offline: values.offline });
+const manifest = await openAtlas(dir, image, verbs, { duration, resolution, seed, offline: values.offline, set }).catch((err: Error) => fail(err.message));
 if (manifest.duration !== duration || manifest.resolution !== resolution) {
   console.log(`Resuming ${dir}: it was started at ${manifest.duration} s ${manifest.resolution}, so it stays that way.`);
 }
@@ -90,6 +101,7 @@ if (plan.cells.length === 0) {
 
 const started = Date.now();
 let finished = 0;
+let runError: Error | undefined;
 await runAtlas(dir, manifest, {
   engine: values.offline ? offlineEngine(dir, manifest) : undefined,
   only,
@@ -105,20 +117,33 @@ await runAtlas(dir, manifest, {
   onCell: (cell) => {
     finished += 1;
     const what = cell.status === "done"
-      ? `$${(cell.cost_usd ?? 0).toFixed(3)}, ${cell.wall_time_s} s`
-      : `${cell.status}: ${cell.error}`;
+      ? `$${(cell.cost_usd ?? 0).toFixed(3)}${cell.cost_estimated ? " (estimated, not reported)" : ""}, ${cell.wall_time_s} s`
+      : cell.status === "planned"
+        ? `not sent: ${cell.error}`
+        : cell.status === "submitted"
+          ? `still at OpenRouter, rerun to collect it: ${cell.error}`
+          : `failed: ${cell.error}`;
     console.log(`  [${String(finished).padStart(2)}/${plan.cells.length}] ${cell.id.padEnd(12)} ${what}`);
   },
+}).catch((err: Error) => {
+  runError = err;
 });
+if (runError) {
+  console.error(runError.message);
+  if (!totals(manifest).done) process.exit(1);
+}
 
 const t = totals(manifest);
-console.log(`Clips: ${t.done} done, ${t.failed} failed, ${t.waiting} waiting. Spent $${t.costUsd.toFixed(3)}; run took ${((Date.now() - started) / 1000).toFixed(0)} s.`);
+const estimated = manifest.cells.some((c) => c.status === "done" && c.cost_estimated);
+console.log(`Clips: ${t.done} done, ${t.failed} failed, ${t.waiting} waiting. Spent $${t.costUsd.toFixed(3)}${estimated ? " (partly estimated)" : ""}; run took ${((Date.now() - started) / 1000).toFixed(0)} s.`);
 await buildAtlas(dir, {
   gifs: values.gifs.split(",").map((s) => s.trim()).filter(Boolean),
   title: values.title,
   log: (l) => console.log(l),
 });
-if (t.failed) console.log("Some clips failed. Rerun with --retry-failed to resubmit them (each is a new paid clip).");
+if (plan.cells.some((c) => c.status === "planned" || c.status === "submitted")) console.log("Some clips are not finished. Run the same command again: submitted jobs are polled, not paid for again.");
+if (t.failed) console.log("Some jobs failed at OpenRouter. Rerun with --retry-failed to resubmit them (each is a new paid clip).");
+if (runError) process.exit(1);
 
 async function firstSample(): Promise<string> {
   const files = existsSync("samples") ? await readdir("samples") : [];

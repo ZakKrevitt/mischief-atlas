@@ -5,6 +5,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MischiefError } from "../src/mischief.ts";
 import { loadManifest, openAtlas, pending, runAtlas, totals, type Engine } from "../src/app/atlas.ts";
 import { renderPage } from "../src/app/page.ts";
 import { makeStill } from "../src/app/still.ts";
@@ -24,7 +25,7 @@ async function fixture(verbs: Verb[] = three) {
 }
 
 /** A fake mischief: counts submits and in-flight jobs, can fail or time out by prompt. */
-function fakeEngine(behaviour: { fail?: string[]; timeout?: string[] } = {}) {
+function fakeEngine(behaviour: { fail?: string[]; timeout?: string[]; pollOutage?: string[]; downloadStatus?: Record<string, number>; noCost?: boolean } = {}) {
   const log = { submits: [] as string[], polls: [] as string[], inFlight: 0, maxInFlight: 0 };
   const engine: Engine = {
     async submit(req) {
@@ -39,10 +40,15 @@ function fakeEngine(behaviour: { fail?: string[]; timeout?: string[] } = {}) {
       log.inFlight = Math.max(0, log.inFlight - 1);
       const prompt = (job as any).prompt as string | undefined;
       if (prompt && behaviour.timeout?.includes(prompt)) throw new Error(`Timed out waiting for job ${job.id}.`);
-      if (prompt && behaviour.fail?.includes(prompt)) throw new Error(`Job ${job.id} failed: provider error`);
-      return { ...job, status: "completed", usage: { cost: 0.025 } };
+      if (prompt && behaviour.fail?.includes(prompt)) {
+        throw new MischiefError(`Job ${job.id} failed: provider error`, undefined, undefined, { ...job, status: "failed" });
+      }
+      if (prompt && behaviour.pollOutage?.includes(prompt)) throw new MischiefError("OpenRouter 503 on GET /api/v1/videos/x: busy", 503, "busy");
+      return { ...job, status: "completed", ...(behaviour.noCost ? {} : { usage: { cost: 0.025 } }) };
     },
-    async download() {
+    async download(job) {
+      const status = behaviour.downloadStatus?.[(job as any).prompt];
+      if (status) throw new MischiefError(`OpenRouter ${status} on GET /content`, status, "");
       return new Uint8Array([0, 0, 0, 24]);
     },
   };
@@ -205,18 +211,83 @@ test("a confirmed run above the confirm line goes ahead, and rejected submits fa
   assert.equal(asked, 1);
   assert.equal(log.submits.length, 6);
 
-  const { dir: dir2, manifest: m2 } = await fixture(VERBS.slice(0, 4));
-  let submits = 0;
-  const rejecting: Engine = {
+});
+
+function rejectingEngine(status: number) {
+  const log = { submits: 0 };
+  const engine: Engine = {
     ...fakeEngine().engine,
     async submit() {
-      submits++;
-      throw new Error("OpenRouter 400: bad request");
+      log.submits++;
+      throw new MischiefError(`OpenRouter ${status} on POST /api/v1/videos: rejected`, status, "");
     },
   };
-  await runAtlas(dir2, m2, { engine: rejecting, concurrency: 1 });
-  assert.equal(submits, 4);
-  assert.ok(m2.cells.every((c) => c.status === "failed"));
+  return { engine, log };
+}
+
+test("a submit rejected with 400 leaves the cell planned and the run goes on", async () => {
+  const { dir, manifest } = await fixture(VERBS.slice(0, 4));
+  const { engine, log } = rejectingEngine(400);
+  await runAtlas(dir, manifest, { engine, concurrency: 1 });
+  assert.equal(log.submits, 4);
+  assert.ok(manifest.cells.every((c) => c.status === "planned" && /400/.test(c.error!)));
+});
+
+test("a submit refused with 401 or 402 stops the run and leaves the rest planned", async () => {
+  for (const status of [401, 402]) {
+    const { dir, manifest } = await fixture(VERBS.slice(0, 10));
+    const { engine, log } = rejectingEngine(status);
+    await assert.rejects(runAtlas(dir, manifest, { engine }), /Stopped: OpenRouter refused the submit/);
+    assert.ok(log.submits <= 3, `${log.submits} submits after a ${status}`);
+    assert.ok(manifest.cells.every((c) => c.status === "planned"));
+  }
+});
+
+test("a poll outage after submit keeps the cell submitted, and no rerun pays for it twice", async () => {
+  const { dir, image, manifest } = await fixture();
+  const first = fakeEngine({ pollOutage: three.map((v) => v.prompt) });
+  await runAtlas(dir, manifest, { engine: first.engine });
+  assert.equal(first.log.submits.length, 3);
+  assert.ok(manifest.cells.every((c) => c.status === "submitted" && c.job_id), "outage is not a failure");
+
+  const second = fakeEngine();
+  await runAtlas(dir, await openAtlas(dir, image, three, opts), { engine: second.engine, retryFailed: true });
+  assert.equal(second.log.submits.length, 0, "retry-failed does not resubmit submitted jobs");
+  assert.equal(second.log.polls.length, 3);
+  assert.ok((await loadManifest(dir)).cells.every((c) => c.status === "done"));
+});
+
+test("a download error keeps the cell submitted; only a 410 (output gone) fails it", async () => {
+  const { dir, manifest } = await fixture();
+  const { engine } = fakeEngine({ downloadStatus: { [three[0]!.prompt]: 500, [three[1]!.prompt]: 410 } });
+  await runAtlas(dir, manifest, { engine });
+  assert.deepEqual(manifest.cells.map((c) => c.status), ["submitted", "failed", "done"]);
+});
+
+test("an atlas folder refuses a different verb set", async () => {
+  const root = await mkdtemp(join(tmpdir(), "atlas-"));
+  const image = join(root, "robot.png");
+  await writeFile(image, PNG);
+  const dir = join(root, "atlas");
+  await openAtlas(dir, image, VERBS, { ...opts, set: "scene" });
+  await assert.rejects(openAtlas(dir, image, CHARACTER_VERBS, { ...opts, set: "character" }), /made with the "scene" verbs/);
+  const same = await openAtlas(dir, image, VERBS, { ...opts, set: "scene" });
+  assert.equal(same.cells.length, 50);
+});
+
+test("a clip with no reported cost is marked as estimated", async () => {
+  const { dir, manifest } = await fixture(three.slice(0, 1));
+  await runAtlas(dir, manifest, { engine: fakeEngine({ noCost: true }).engine });
+  assert.equal(manifest.cells[0]!.cost_usd, 0.025);
+  assert.equal(manifest.cells[0]!.cost_estimated, true);
+  const html = renderPage(manifest, { clip: (c) => c.clip!, poster: () => undefined });
+  assert.ok(html.includes("about $0.025"));
+});
+
+test("character prompts stay generic: no parts a given character may not have", () => {
+  for (const v of CHARACTER_VERBS) {
+    assert.doesNotMatch(v.prompt, /\b(hat|wire|yarn|sleepy|solar|robot|felt)\b/i, v.id);
+  }
 });
 
 test("makeStill sends a style reference as a second content part", async () => {
