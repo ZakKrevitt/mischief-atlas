@@ -5,12 +5,13 @@
  *   planned   -> nothing sent yet
  *   submitted -> a paid job exists at OpenRouter (job id saved); never submitted again
  *   done      -> clip saved
- *   failed    -> OpenRouter says the job failed, was cancelled or expired (a terminal state);
- *                a rerun with --retry-failed submits it once more
+ *   failed    -> OpenRouter says the job failed, was cancelled or expired, or a submit
+ *                ended with no answer (5xx or network) so a job may exist without an id;
+ *                only a rerun with --retry-failed submits it again
  *
- * Only a terminal job state makes a cell failed. A rejected submit leaves it planned (nothing
- * was billed), and any other error after submit (timeout, 429, 5xx, network) leaves it
- * submitted, so the next run polls the same job instead of paying for a new one.
+ * A submit rejected with a 4xx leaves the cell planned (nothing was billed). Any error
+ * after submit that is not terminal (timeout, 429, 5xx, network) leaves it submitted, so
+ * the next run polls the same job instead of paying for a new one.
  *
  * atlas.json is written after every change, so an interrupted run resumes where it
  * stopped: submitted cells are polled, not resubmitted, and done cells are skipped.
@@ -26,8 +27,11 @@ import {
   download,
   estimateCostUsd,
   mapWithConcurrency,
+  resumableJob,
+  shouldStopBatch,
   poll,
   submit,
+  type Approval,
   type ClientOptions,
   type Duration,
   type Reservation,
@@ -169,7 +173,25 @@ export async function runAtlas(dir: string, manifest: Manifest, opts: RunOptions
     hardStopUsd: opts.hardStopUsd ?? 20,
     confirm: opts.confirm,
   });
-  await budget.approve(plannedUsd);
+  // Commits the whole batch up front (asks once above $5); close() returns what it did not use.
+  const batch = await budget.approve(plannedUsd);
+  try {
+    return await runCells(dir, manifest, cells, perClip, engine, budget, batch, opts);
+  } finally {
+    batch.close();
+  }
+}
+
+async function runCells(
+  dir: string,
+  manifest: Manifest,
+  cells: Cell[],
+  perClip: number,
+  engine: Engine,
+  budget: ReturnType<typeof createBudget>,
+  batch: Approval,
+  opts: RunOptions,
+): Promise<Manifest> {
 
   // One writer at a time: saves are chained so concurrent cells never interleave writes.
   let saving = Promise.resolve();
@@ -185,18 +207,21 @@ export async function runAtlas(dir: string, manifest: Manifest, opts: RunOptions
     let hold: Reservation | undefined;
     let job: VideoJob;
     if (cell.status !== "submitted") {
-      hold = budget.reserve(perClip);
+      hold = budget.reserve(perClip, batch);
       try {
         job = await engine.submit(
           { image: join(dir, manifest.image), prompt: cell.prompt, duration: manifest.duration, resolution: manifest.resolution, seed: manifest.seed },
           opts.client,
         );
       } catch (err) {
-        // Rejected at submit: nothing was billed, so the cell stays planned for the next run.
-        hold.release();
-        const status = err instanceof MischiefError ? err.status : undefined;
-        if (status === 401 || status === 402 || status === 403) stopped ??= err as MischiefError;
-        Object.assign(cell, { status: "planned", error: message(err) });
+        // A 4xx on submit is not billed: the cell stays planned. A 5xx or network error may
+        // have started a job we have no id for, so the cell is failed and only an explicit
+        // --retry-failed sends it again.
+        const outcome = hold.fail(err);
+        if (shouldStopBatch(err)) stopped ??= err as MischiefError;
+        Object.assign(cell, outcome === "not_billed"
+          ? { status: "planned", error: message(err) }
+          : { status: "failed", error: `${message(err)} (the submit got no answer, so a job may exist: check https://openrouter.ai/activity before --retry-failed)` });
         await save();
         opts.onCell?.(cell, manifest);
         return;
@@ -215,7 +240,9 @@ export async function runAtlas(dir: string, manifest: Manifest, opts: RunOptions
       hold?.settle(cost);
       Object.assign(cell, { status: "done", clip, cost_usd: cost ?? perClip, cost_estimated: cost === null, wall_time_s: seconds(started), error: undefined });
     } catch (err) {
-      hold?.settle(null); // the job exists and may be billed: keep the estimate counted
+      hold?.fail(err); // releases only when OpenRouter says the job ended unbilled
+      const resumable = resumableJob(err);
+      if (resumable && !isTerminal(err)) Object.assign(cell, { job_id: resumable.id, polling_url: resumable.polling_url });
       Object.assign(cell, { status: isTerminal(err) ? "failed" : "submitted", error: message(err), wall_time_s: seconds(started) });
     }
     await save();
@@ -231,6 +258,7 @@ export async function runAtlas(dir: string, manifest: Manifest, opts: RunOptions
 /** True only when OpenRouter says the job is over: failed, cancelled or expired, or its output is gone (410). */
 export function isTerminal(err: unknown): boolean {
   if (!(err instanceof MischiefError)) return false;
+  if (err.phase === "job") return true;
   const status = err.job?.status;
   if (status === "failed" || status === "cancelled" || status === "expired") return true;
   return err.status === 410;

@@ -219,7 +219,7 @@ function rejectingEngine(status: number) {
     ...fakeEngine().engine,
     async submit() {
       log.submits++;
-      throw new MischiefError(`OpenRouter ${status} on POST /api/v1/videos: rejected`, status, "");
+      throw new MischiefError(`OpenRouter ${status} on POST /api/v1/videos: rejected`, status, "", undefined, "submit");
     },
   };
   return { engine, log };
@@ -313,4 +313,16 @@ test("a rerun sends the current wording for cells that have no clip yet", async 
   const again = fakeEngine();
   await runAtlas(dir, reopened, { engine: again.engine, retryFailed: true });
   assert.deepEqual(again.log.submits, ["A reworded prompt for this verb."]);
+});
+
+test("a submit with no answer (5xx) marks the cell failed so a plain rerun does not pay twice", async () => {
+  const { dir, image, manifest } = await fixture(three.slice(0, 1));
+  const { engine, log } = rejectingEngine(502);
+  await runAtlas(dir, manifest, { engine });
+  assert.equal(manifest.cells[0]!.status, "failed");
+  assert.match(manifest.cells[0]!.error!, /openrouter.ai\/activity/);
+  const again = fakeEngine();
+  await runAtlas(dir, await openAtlas(dir, image, three.slice(0, 1), opts), { engine: again.engine });
+  assert.equal(again.log.submits.length, 0);
+  assert.equal(log.submits, 1);
 });
