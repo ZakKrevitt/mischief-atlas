@@ -94,6 +94,12 @@ export async function openAtlas(dir: string, image: string, verbs: Verb[], opts:
     if (opts.set && existing.set && existing.set !== opts.set) {
       throw new Error(`${dir} was made with the "${existing.set}" verbs, not "${opts.set}". Use --out to start a separate atlas.`);
     }
+    // Cells with no clip yet (planned or failed) take the current wording, so a reworded
+    // prompt is what a rerun sends. Done and submitted cells keep the prompt they were made with.
+    for (const c of existing.cells) {
+      const v = verbs.find((x) => x.id === c.id);
+      if (v && (c.status === "planned" || c.status === "failed")) Object.assign(c, { verb: v.verb, group: v.group, prompt: v.prompt });
+    }
     // New verbs added to the list since the last run join as planned cells.
     for (const v of verbs) {
       if (!existing.cells.some((c) => c.id === v.id)) existing.cells.push({ ...v, status: "planned" });

@@ -4,6 +4,7 @@
  *   web/<id>.mp4, .jpg  light clips and posters for the page
  *   fonts/              the page's font
  *   atlas.png           every cell as one labeled grid image
+ *   atlas.svg           the same grid as SVG, when this ffmpeg cannot draw the labels
  *   gifs/<id>.gif       GIF previews of the cells you pick
  * Free: no API calls. Safe to run again at any time.
  */
@@ -12,7 +13,7 @@ import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { loadManifest, type Cell } from "./atlas.ts";
-import { FONT_DIR, gif, gridImage, hasFfmpeg, webClip } from "./media.ts";
+import { FONT_DIR, gif, gridImage, gridSvg, hasFfmpeg, webClip } from "./media.ts";
 import { renderPage } from "./page.ts";
 
 export interface BuildOptions {
@@ -33,23 +34,26 @@ export async function buildAtlas(dir: string, opts: BuildOptions = {}) {
     if (f.endsWith(".woff2") || f === "OFL.txt") await copyFile(join(FONT_DIR, f), join(dir, "fonts", f));
   }
 
-  const done = manifest.cells.filter((c) => c.status === "done" && c.clip && existsSync(join(dir, c.clip)));
-  const web = new Set<string>();
+  // The full-size clip when it is here, else the light web copy (a fresh clone has only web/).
+  const has = (path: string) => existsSync(join(dir, path));
+  const source = (c: Cell) => (c.clip && has(c.clip) ? c.clip : has(`web/${c.id}.mp4`) ? `web/${c.id}.mp4` : undefined);
+  const done = manifest.cells.filter((c) => c.status === "done" && source(c));
+  const at = manifest.duration * 0.6;
   if (ffmpeg) {
     await mkdir(join(dir, "web"), { recursive: true });
     for (const cell of done) {
-      const mp4 = join(dir, "web", `${cell.id}.mp4`);
-      const jpg = join(dir, "web", `${cell.id}.jpg`);
-      if (!existsSync(mp4) || !existsSync(jpg)) webClip(join(dir, cell.clip!), mp4, jpg, manifest.duration * 0.6);
-      web.add(cell.id);
+      if (!has(`web/${cell.id}.mp4`) || !has(`web/${cell.id}.jpg`)) {
+        webClip(join(dir, source(cell)!), join(dir, "web", `${cell.id}.mp4`), join(dir, "web", `${cell.id}.jpg`), at);
+      }
     }
   }
+  const web = new Set(done.filter((c) => has(`web/${c.id}.mp4`)).map((c) => c.id));
 
   const html = renderPage(
     manifest,
     {
-      clip: (c: Cell) => (web.has(c.id) ? `web/${c.id}.mp4` : c.clip!),
-      poster: (c: Cell) => (web.has(c.id) ? `web/${c.id}.jpg` : undefined),
+      clip: (c: Cell) => (web.has(c.id) ? `web/${c.id}.mp4` : source(c) ?? c.clip!),
+      poster: (c: Cell) => (has(`web/${c.id}.jpg`) ? `web/${c.id}.jpg` : undefined),
     },
     opts.title,
   );
@@ -58,8 +62,14 @@ export async function buildAtlas(dir: string, opts: BuildOptions = {}) {
 
   let grid: { labeled: boolean; cells: number } | undefined;
   if (ffmpeg && done.length) {
-    grid = await gridImage(dir, manifest, join(dir, "atlas.png"));
-    log(`grid: ${join(dir, "atlas.png")} (${grid.cells} cells${grid.labeled ? "" : ", no labels: this ffmpeg has no drawtext"})`);
+    grid = await gridImage(dir, done.map((c) => ({ verb: c.verb, src: source(c)! })), at, join(dir, "atlas.png"));
+    if (grid.labeled) {
+      log(`grid: ${join(dir, "atlas.png")} (${grid.cells} cells)`);
+    } else {
+      const svg = join(dir, "atlas.svg");
+      await gridSvg(dir, done.filter((c) => has(`web/${c.id}.jpg`)).map((c) => ({ verb: c.verb, poster: `web/${c.id}.jpg` })), svg);
+      log(`grid: ${join(dir, "atlas.png")} has no labels (this ffmpeg has no drawtext); labeled version: ${svg}`);
+    }
   }
 
   const gifs: string[] = [];
@@ -72,7 +82,7 @@ export async function buildAtlas(dir: string, opts: BuildOptions = {}) {
         continue;
       }
       const out = join(dir, "gifs", `${id}.gif`);
-      gif(join(dir, cell.clip!), out);
+      gif(join(dir, source(cell)!), out);
       gifs.push(out);
     }
     if (gifs.length) log(`gifs: ${gifs.join(", ")}`);

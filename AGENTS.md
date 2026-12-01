@@ -47,4 +47,12 @@ The page is a gallery (Impeccable visitor mode: Experience). Direction: a dark s
 
 - The first page draft used a warm cream background; the Impeccable detector flagged it as a reflex palette. The slate wall also makes the clips read better.
 - ffmpeg's drawtext needs a font file and libfreetype. The grid uses the bundled TTF; an ffmpeg without drawtext still makes the grid, without labels, and says so.
-- Probe results that change this kit are listed above. Real-run notes (keeper rate, verbs mischief ignores) go here after the first paid atlas.
+- Homebrew's ffmpeg on the Mac had no drawtext, so the first sample grid came out without labels. The build now writes a labeled `atlas.svg` (poster frames embedded) whenever the PNG cannot be labeled. The committed sample PNG was relabeled with an ffmpeg that has drawtext.
+- On a fresh clone only `web/` exists (full clips are gitignored). `npm run page` falls back to the web copies, so the page, grid and GIFs can be rebuilt from a clone.
+
+## First paid run (felt robot, `--set character`, 3 s at 480p)
+
+- 48 of 50 clips made, $0.72 reported by OpenRouter, about 18 s wall time per clip.
+- Two jobs failed with "the prompt was blocked by the content policy": `squish` ("An unseen hand presses down on the character's head, squishing it...") and `melt` ("...slowly melts and droops downward like warm wax"). A failed job reported no cost. Both prompts are reworded (no hand on the head; a candle drooping in the sun instead of melting) but the new wording has not been run yet. The scene set's `melt` got the same rewording.
+- Keeper rate, measured as pixel change (mean frame-to-frame difference and first-to-last-frame difference on the web clips): 38 of 48 clips show clear motion. 10 barely move: blink, shed, unravel, yawn, knit, wake up, wave, shrug, bristle, static. This is a pixel measure, not a taste judgement; Zak's look at the page agreed that the small verbs barely move.
+- What reads: big changes of light, count, size or position (spotlight, multiply, shrink, levitate, inflate, walk) and camera moves (tilt, crane, roll, push, pull, dolly zoom). What does not, at 3 s: small facial and material motions. Try 5 s or a bigger version of the motion ("yawns hugely, mouth wide open") for those.

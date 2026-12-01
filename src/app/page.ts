@@ -38,8 +38,8 @@ export function renderPage(manifest: Manifest, assets: PageAssets, title = "Moti
     t.done ? `${money(t.costUsd)} for ${t.done} clips` : "no clips yet",
   ];
   const status = [
-    t.failed ? `${t.failed} failed` : "",
-    t.waiting ? `${t.waiting} not generated yet` : "",
+    t.failed ? `${t.failed} failed at OpenRouter; rerun with --retry-failed to try them again.` : "",
+    t.waiting ? `${t.waiting} not generated yet; run the atlas again to finish them.` : "",
   ].filter(Boolean);
 
   return `<!doctype html>
@@ -104,7 +104,7 @@ footer { margin-top: 56px; padding: 24px 0 48px; border-top: 1px solid var(--rul
       <p class="lede">One start image, animated once per motion verb. Each clip shows what ${esc(manifest.model)} does with that prompt; copy the prompt to reuse the move.</p>
       <ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>${
         manifest.offline ? `\n      <p class="note">Offline preview: these clips are zooms made locally, not ${esc(manifest.model)} output.</p>` : ""
-      }${status.length ? `\n      <p class="note">${esc(status.join(", "))}. Run the atlas again to finish them.</p>` : ""}
+      }${status.map((line) => `\n      <p class="note">${esc(line)}</p>`).join("")}
     </div>
     <figure class="start">
       <img src="${esc(manifest.image)}" alt="The start image every clip begins from" width="832" height="480">

@@ -2,7 +2,15 @@
 
 One start image, 50 motion verbs, one clip each: a labeled atlas of what [tbc/mischief-1](https://openrouter.ai/tbc/mischief-1) does with each prompt, as a static page you can open or host anywhere. Use it to learn the model's motion vocabulary on your own image before you write prompts for real.
 
-<!-- Atlas grid image and cell GIFs go here after the first real run. -->
+![The atlas grid: one needle-felt robot, 48 motion verbs, each cell labeled](media/atlas/robot/atlas.png)
+
+<p>
+  <img src="media/atlas/robot/gifs/spotlight.gif" width="32%" alt="Spotlight: the light dims to one spotlight on the robot">
+  <img src="media/atlas/robot/gifs/multiply.gif" width="32%" alt="Multiply: copies of the robot pop into view">
+  <img src="media/atlas/robot/gifs/levitate.gif" width="32%" alt="Levitate: the robot floats upward">
+</p>
+
+The sample atlas uses `--set character`, 3 s clips at 480p: 48 of 50 clips made for $0.72, about 18 s each. Two prompts were blocked by the content policy and have since been reworded. Open [media/atlas/robot/atlas.html](media/atlas/robot/atlas.html) locally for the full page with every prompt.
 
 ## Copy for AI
 

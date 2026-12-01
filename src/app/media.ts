@@ -5,7 +5,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,34 +60,68 @@ export function gif(input: string, output: string, width = 400): void {
   ]);
 }
 
+export interface Tile {
+  verb: string;
+  /** Video to take the frame from, relative to the atlas folder. */
+  src: string;
+}
+
 /**
  * The atlas as one image: a frame from each clip with its verb underneath, in a grid.
- * Labels need ffmpeg built with drawtext (libfreetype); without it the grid has no labels.
+ * Labels need ffmpeg built with drawtext (libfreetype). Without it the PNG has no labels;
+ * use gridSvg for a labeled version.
  */
-export async function gridImage(dir: string, manifest: Manifest, output: string, columns = 10): Promise<{ labeled: boolean; cells: number }> {
-  const done = manifest.cells.filter((c) => c.status === "done" && c.clip && existsSync(join(dir, c.clip)));
-  if (done.length === 0) return { labeled: false, cells: 0 };
+export async function gridImage(dir: string, tiles: Tile[], atS: number, output: string, columns = 10): Promise<{ labeled: boolean; cells: number }> {
+  if (tiles.length === 0) return { labeled: false, cells: 0 };
   const labeled = hasDrawtext();
   const tmp = join(dir, ".tiles");
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp, { recursive: true });
-  const at = String(manifest.duration * 0.6);
-  for (const [i, cell] of done.entries()) {
+  for (const [i, tile] of tiles.entries()) {
     const textFile = join(tmp, `${i}.txt`);
-    await writeFile(textFile, cell.verb);
+    await writeFile(textFile, tile.verb);
     const label = labeled
       ? `,pad=320:228:0:0:color=${PAPER},drawtext=fontfile='${esc(LABEL_FONT)}':textfile='${esc(textFile)}':fontcolor=${INK}:fontsize=22:x=12:y=192`
       : "";
-    ffmpeg(["-ss", at, "-i", join(dir, cell.clip!), "-frames:v", "1", "-vf", `scale=320:180:flags=lanczos${label}`, join(tmp, `${String(i).padStart(3, "0")}.png`)]);
+    ffmpeg(["-ss", String(atS), "-i", join(dir, tile.src), "-frames:v", "1", "-vf", `scale=320:180:flags=lanczos${label}`, join(tmp, `${String(i).padStart(3, "0")}.png`)]);
   }
-  const rows = Math.ceil(done.length / columns);
+  const rows = Math.ceil(tiles.length / columns);
   ffmpeg([
     "-framerate", "1", "-i", join(tmp, "%03d.png"),
     "-vf", `tile=${columns}x${rows}:margin=16:padding=8:color=${PAPER}`,
     "-frames:v", "1", output,
   ]);
   await rm(tmp, { recursive: true, force: true });
-  return { labeled, cells: done.length };
+  return { labeled, cells: tiles.length };
+}
+
+/**
+ * A labeled grid as SVG, with each poster frame embedded, for when ffmpeg cannot draw text.
+ * Opens in any browser and renders on GitHub.
+ */
+export async function gridSvg(dir: string, tiles: { verb: string; poster: string }[], output: string, columns = 10): Promise<number> {
+  const w = 320, h = 180, label = 48, gap = 8, margin = 16;
+  const rows = Math.ceil(tiles.length / columns);
+  const width = margin * 2 + columns * w + (columns - 1) * gap;
+  const height = margin * 2 + rows * (h + label) + (rows - 1) * gap;
+  const bg = `#${PAPER.slice(2)}`, fg = `#${INK.slice(2)}`;
+  const cells: string[] = [];
+  for (const [i, t] of tiles.entries()) {
+    const x = margin + (i % columns) * (w + gap);
+    const y = margin + Math.floor(i / columns) * (h + label + gap);
+    const data = (await readFile(join(dir, t.poster))).toString("base64");
+    cells.push(`<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,${data}"/>` +
+      `<text x="${x + 12}" y="${y + h + 32}">${xml(t.verb)}</text>`);
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<rect width="100%" height="100%" fill="${bg}"/>` +
+    `<g font-family="Bricolage Grotesque, ui-sans-serif, sans-serif" font-weight="600" font-size="22" fill="${fg}">${cells.join("")}</g></svg>\n`;
+  await writeFile(output, svg);
+  return tiles.length;
+}
+
+function xml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** Escapes a path for an ffmpeg filter argument. */

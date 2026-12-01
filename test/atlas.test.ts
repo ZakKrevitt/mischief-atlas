@@ -302,3 +302,15 @@ test("makeStill sends a style reference as a second content part", async () => {
   assert.match(content[0].text, /Match the drawing style/);
   assert.match(content[1].image_url.url, /^data:image\/png;base64,/);
 });
+
+test("a rerun sends the current wording for cells that have no clip yet", async () => {
+  const { dir, image, manifest } = await fixture();
+  await runAtlas(dir, manifest, { engine: fakeEngine({ fail: [three[0]!.prompt] }).engine });
+  const reworded = three.map((v, i) => (i === 0 ? { ...v, prompt: "A reworded prompt for this verb." } : { ...v, prompt: "Changed after it was done." }));
+  const reopened = await openAtlas(dir, image, reworded, opts);
+  assert.equal(reopened.cells[0]!.prompt, "A reworded prompt for this verb.");
+  assert.equal(reopened.cells[1]!.prompt, three[1]!.prompt, "a done cell keeps the prompt it was made with");
+  const again = fakeEngine();
+  await runAtlas(dir, reopened, { engine: again.engine, retryFailed: true });
+  assert.deepEqual(again.log.submits, ["A reworded prompt for this verb."]);
+});
