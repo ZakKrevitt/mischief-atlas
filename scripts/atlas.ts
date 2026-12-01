@@ -2,10 +2,10 @@
  * Builds a motion atlas: one start image, one mischief clip per verb, then the page,
  * the grid image and a few GIFs.
  *
- *   npm run atlas -- samples/village.png --dry-run      plan and price, no calls
- *   npm run atlas -- samples/village.png                all 50 verbs, 5 s at 480p (about $1.25)
- *   npm run atlas -- samples/village.png --only orbit,melt,sneeze
- *   npm run atlas -- samples/village.png --offline      free local placeholders, no key needed
+ *   npm run atlas -- samples/robot.png --set character --dry-run   plan and price, no calls
+ *   npm run atlas -- samples/robot.png --set character             all 50 verbs, 5 s at 480p (about $1.25)
+ *   npm run atlas -- samples/robot.png --only orbit,melt,sneeze
+ *   npm run atlas -- samples/robot.png --offline      free local placeholders, no key needed
  *
  * Rerun the same command to resume: finished cells are skipped and jobs already
  * submitted are polled, never paid for twice. Add --retry-failed to resubmit failures.
@@ -20,7 +20,7 @@ import { DURATIONS, RESOLUTIONS, estimateCostUsd, type Duration, type Resolution
 import { assertUniqueIds, openAtlas, pending, runAtlas, totals } from "../src/app/atlas.ts";
 import { buildAtlas } from "../src/app/build.ts";
 import { hasFfmpeg, offlineEngine } from "../src/app/media.ts";
-import { VERBS, type Verb } from "../src/app/verbs.ts";
+import { VERB_SETS, type Verb } from "../src/app/verbs.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -28,12 +28,13 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     out: { type: "string" },
+    set: { type: "string", default: "scene" },
     verbs: { type: "string" },
     only: { type: "string" },
     duration: { type: "string", default: "5" },
     resolution: { type: "string", default: "480p" },
     seed: { type: "string", default: "7" },
-    gifs: { type: "string", default: "orbit,sneeze,melt,gust" },
+    gifs: { type: "string", default: "orbit,sneeze,melt,wobble" },
     title: { type: "string" },
     "dry-run": { type: "boolean", default: false },
     offline: { type: "boolean", default: false },
@@ -51,7 +52,8 @@ if (!Number.isInteger(seed)) fail("--seed must be a whole number.");
 
 const image = positionals[0] ?? (await firstSample());
 if (!existsSync(image)) fail(`No start image at ${image}.`);
-const verbs: Verb[] = values.verbs ? JSON.parse(await readFile(values.verbs, "utf8")) : VERBS;
+if (!values.verbs && !VERB_SETS[values.set]) fail(`--set must be one of ${Object.keys(VERB_SETS).join(", ")}.`);
+const verbs: Verb[] = values.verbs ? JSON.parse(await readFile(values.verbs, "utf8")) : VERB_SETS[values.set]!;
 assertUniqueIds(verbs);
 const only = values.only?.split(",").map((s) => s.trim()).filter(Boolean);
 const unknown = only?.filter((id) => !verbs.some((v) => v.id === id)) ?? [];

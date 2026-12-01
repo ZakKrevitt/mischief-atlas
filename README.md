@@ -29,31 +29,33 @@ Needs Node 20.12 or newer and ffmpeg (for the web clips, grid image and GIFs; th
 ```bash
 git clone https://github.com/ZakKrevitt/mischief-atlas && cd mischief-atlas
 npm install
-npm run atlas -- samples/village.png --offline   # free: local placeholder clips, no key
-cp .env.example .env                             # then paste your key from openrouter.ai/settings/keys
-npm run atlas -- samples/village.png --dry-run   # the 50 prompts and the price, nothing sent
-npm run atlas -- samples/village.png             # the real atlas, about $1.25
+npm run atlas -- samples/robot.png --set character --offline   # free: local placeholder clips, no key
+cp .env.example .env                                            # then paste your key from openrouter.ai/settings/keys
+npm run atlas -- samples/robot.png --set character --dry-run   # the 50 prompts and the price, nothing sent
+npm run atlas -- samples/robot.png --set character             # the real atlas, about $1.25
 ```
 
-Open `media/atlas/village/atlas.html` in a browser.
+Open `media/atlas/robot/atlas.html` in a browser.
+
+Pick the verb set that fits your image: `--set scene` (the default) for a scene with surroundings such as water, smoke, cloth and sky, or `--set character` for one character on a plain backdrop.
 
 No start image? Make one (one image call, a few cents), then check it before spending on the atlas:
 
 ```bash
-npm run still -- --name village --prompt-file prompts/village.txt
-npm run still -- --name village --prompt-file prompts/village.txt --ref my-style.png   # match a drawing style
+npm run still -- --name robot --prompt "A wide 16:9 photo of a ..."
+npm run still -- --name robot --prompt-file my-prompt.txt --ref my-style.png   # match a drawing style
 ```
 
 ## Options
 
 ```bash
-npm run atlas -- samples/village.png --only orbit,melt,sneeze   # just these cells
-npm run atlas -- samples/village.png --duration 3               # 3 s clips, $0.75 for 50
-npm run atlas -- samples/village.png --resolution 720p          # $2.50 for 50
-npm run atlas -- samples/village.png --verbs my-verbs.json      # your own verb list
-npm run atlas -- samples/village.png --gifs orbit,gust          # which cells get a GIF
-npm run atlas -- samples/village.png --retry-failed             # resubmit failed cells
-npm run page -- media/atlas/village --title "Village atlas"     # rebuild the page, free
+npm run atlas -- samples/robot.png --only orbit,melt,sneeze   # just these cells
+npm run atlas -- samples/robot.png --duration 3               # 3 s clips, $0.75 for 50
+npm run atlas -- samples/robot.png --resolution 720p          # $2.50 for 50
+npm run atlas -- samples/robot.png --verbs my-verbs.json      # your own verb list
+npm run atlas -- samples/robot.png --gifs orbit,gust          # which cells get a GIF
+npm run atlas -- samples/robot.png --retry-failed             # resubmit failed cells
+npm run page -- media/atlas/robot --title "Robot atlas"     # rebuild the page, free
 ```
 
 Stopped halfway? Run the same command again. Finished cells are skipped, and jobs that were already submitted are polled, not paid for twice.
@@ -61,10 +63,10 @@ Stopped halfway? Run the same command again. Finished cells are skipped, and job
 ## What you get
 
 ```text
-media/atlas/village/
+media/atlas/robot/
   atlas.html        the page: every clip with its label, prompt, cost and a Copy prompt button
   atlas.png         every cell as one labeled grid image
-  gifs/             GIF previews of the cells you picked (default: orbit, sneeze, melt, gust)
+  gifs/             GIF previews of the cells you picked (default: orbit, sneeze, melt, wobble)
   web/              light clips and posters the page plays
   clips/            the full-size clips (git ignores these)
   atlas.json        every cell's prompt, state, job id, cost and wall time
@@ -73,14 +75,21 @@ media/atlas/village/
 
 ## The verbs
 
-50 verbs in four groups, all in [src/app/verbs.ts](src/app/verbs.ts). Each prompt describes only motion, so it works on any image.
+Two sets of 50, both in [src/app/verbs.ts](src/app/verbs.ts). Each prompt describes only motion, so it works on any image that fits the set.
 
-- Camera: push in, pull out, pan, tilt, orbit, crane up, dolly zoom, handheld, whip pan, rack focus, roll, fly through
+`--set scene` (default), for a scene with a main character and surroundings:
+
+- Camera: push in, pull out, pan left, pan right, tilt up, tilt down, orbit, crane up, dolly zoom, handheld, whip pan, rack focus, roll, fly through
 - Subject: wave, laugh, turn, nod, blink, shrug, dance, jump, sneeze, startle, stretch, point, whisper, doze off
 - World: gust, rain, snow, ripple, steam, flicker, sway, drift, scatter, spill, bloom, crumble
 - Time and mischief: timelapse, slow motion, freeze, melt, wobble, inflate, shrink, glitch, spin, levitate
 
-The Subject verbs need one clear main character in the image. The World verbs read best when the image has water, smoke, cloth, plants and sky.
+`--set character`, for one character on a plain backdrop, such as a puppet or toy. There is no world to move, so the World verbs become verbs about what the character is made of:
+
+- Camera: push in, pull out, pan left, pan right, tilt up, tilt down, orbit, crane up, dolly zoom, handheld, whip pan, roll
+- Character: wake up, yawn, blink, stretch, wave, nod, shake head, shrug, look around, dance, jump, sneeze, startle, doze off, tip hat, walk
+- Material: bristle, unravel, knit, squish, sag, shed, spring, glint, static, stop motion, spotlight, puff
+- Time and mischief: slow motion, freeze, melt, wobble, inflate, shrink, spin, levitate, glitch, multiply
 
 ## What it costs
 
@@ -108,7 +117,6 @@ src/app/media.ts       ffmpeg: web clips, grid image, GIFs, offline placeholders
 src/app/build.ts       turns an atlas folder into the page, grid and GIFs
 src/app/still.ts       makes a start image from a prompt
 scripts/               the npm run commands
-prompts/               start image prompts
 samples/               start images
 assets/fonts/          Bricolage Grotesque (SIL Open Font License)
 ```

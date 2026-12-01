@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { loadManifest, openAtlas, pending, runAtlas, totals, type Engine } from "../src/app/atlas.ts";
 import { renderPage } from "../src/app/page.ts";
 import { makeStill } from "../src/app/still.ts";
-import { GROUPS, VERBS, type Verb } from "../src/app/verbs.ts";
+import { CHARACTER_VERBS, GROUPS, VERBS, VERB_SETS, type Verb } from "../src/app/verbs.ts";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const opts = { duration: 5 as const, resolution: "480p" as const, seed: 7 };
@@ -49,15 +49,19 @@ function fakeEngine(behaviour: { fail?: string[]; timeout?: string[] } = {}) {
   return { engine, log };
 }
 
-test("the verb list has 50 unique verbs with prompts, in known groups", () => {
-  assert.equal(VERBS.length, 50);
-  assert.equal(new Set(VERBS.map((v) => v.id)).size, 50);
-  assert.equal(new Set(VERBS.map((v) => v.verb)).size, 50);
-  for (const v of VERBS) {
-    assert.match(v.id, /^[a-z0-9-]+$/);
-    assert.ok(v.prompt.length > 20, `${v.id} prompt is too short`);
-    assert.ok((GROUPS as readonly string[]).includes(v.group));
+test("each verb set has 50 unique verbs with prompts, in known groups", () => {
+  assert.deepEqual(Object.keys(VERB_SETS), ["scene", "character"]);
+  for (const set of [VERBS, CHARACTER_VERBS]) {
+    assert.equal(set.length, 50);
+    assert.equal(new Set(set.map((v) => v.id)).size, 50);
+    assert.equal(new Set(set.map((v) => v.verb)).size, 50);
+    for (const v of set) {
+      assert.match(v.id, /^[a-z0-9-]+$/);
+      assert.ok(v.prompt.length > 20, `${v.id} prompt is too short`);
+      assert.ok((GROUPS as readonly string[]).includes(v.group));
+    }
   }
+  assert.ok(!CHARACTER_VERBS.some((v) => v.group === "World"), "the character set needs no surroundings");
 });
 
 test("50 verbs at 5 s 480p are planned at $1.25", async () => {

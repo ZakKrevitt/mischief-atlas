@@ -1,8 +1,8 @@
 /**
  * Makes a start image from a prompt and saves it to samples/, with the prompt beside it.
  *
- *   npm run still -- --name village --prompt "A wide 16:9 ink illustration of ..."
- *   npm run still -- --name village --prompt-file prompts/village.txt --ref style.png   (match a drawing style)
+ *   npm run still -- --name robot --prompt "A wide 16:9 photo of ..."
+ *   npm run still -- --name robot --prompt-file my-prompt.txt --ref style.png   (match a drawing style)
  *
  * One paid image call (a few cents). Check the result before spending on the atlas.
  */
@@ -26,7 +26,7 @@ const { values } = parseArgs({
 });
 const prompt = values.prompt ?? (values["prompt-file"] ? (await readFile(values["prompt-file"], "utf8")).trim() : undefined);
 if (!prompt) {
-  console.error('Usage: npm run still -- --name village --prompt "..."  (or --prompt-file path.txt)');
+  console.error('Usage: npm run still -- --name robot --prompt "..."  (or --prompt-file path.txt)');
   process.exit(1);
 }
 

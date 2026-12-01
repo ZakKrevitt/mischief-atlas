@@ -34,7 +34,7 @@ Spend: `runAtlas` calls `budget.approve(plannedTotal)` once (asks above $5, refu
 
 ## Extending
 
-- More or different verbs: edit `src/app/verbs.ts` or pass `--verbs file.json` with the same shape (`id`, `verb`, `group`, `prompt`). Ids must be unique, lowercase, dashes only. New verbs added to an existing atlas join as `planned` cells on the next run.
+- Verb sets: `scene` (default) and `character` (one character on a plain backdrop, no World verbs) in `src/app/verbs.ts`, picked with `--set`. More or different verbs: edit that file or pass `--verbs file.json` with the same shape (`id`, `verb`, `group`, `prompt`). Ids must be unique, lowercase, dashes only. New verbs added to an existing atlas join as `planned` cells on the next run.
 - Prompts describe motion only (camera and what moves), never what the image shows, so the list works on any image.
 - The page is plain HTML and CSS from `renderPage()`; no framework. Keep it static so the folder can be hosted as-is.
 - Run `npm test` (offline: the engine and fetch are faked) and `npm run typecheck` before pushing.

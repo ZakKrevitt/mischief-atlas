@@ -1,8 +1,8 @@
 /**
  * Rebuilds the page, grid image and GIFs of an existing atlas. Free: no API calls.
  *
- *   npm run page -- media/atlas/village
- *   npm run page -- media/atlas/village --gifs orbit,melt --title "Village atlas"
+ *   npm run page -- media/atlas/robot
+ *   npm run page -- media/atlas/robot --gifs orbit,melt --title "Robot atlas"
  */
 
 import { parseArgs } from "node:util";
