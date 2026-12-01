@@ -23,6 +23,7 @@ import { extname, join } from "node:path";
 import {
   MISCHIEF_MODEL,
   MischiefError,
+  createBatchGuard,
   createBudget,
   download,
   estimateCostUsd,
@@ -197,11 +198,14 @@ async function runCells(
   let saving = Promise.resolve();
   const save = () => (saving = saving.then(() => saveManifest(dir, manifest)));
 
-  // Set when a submit is refused for the key or credit: no point sending the rest.
-  let stopped: MischiefError | undefined;
+  // Stops the batch on a bad key or no credit (first error), after 3 submits in a row that
+  // failed with a 5xx, network error or 429, or after 5 submits that may have been billed.
+  // Cells already in flight finish; the rest stay planned.
+  const guard = createBatchGuard();
+  let stopCause: unknown;
 
   await mapWithConcurrency(cells, opts.concurrency ?? 3, async (cell) => {
-    if (stopped) return;
+    if (guard.stopped) return;
     const started = Date.now();
     // A new submit holds its estimate on the budget; resuming a submitted job adds no spend.
     let hold: Reservation | undefined;
@@ -218,7 +222,7 @@ async function runCells(
         // have started a job we have no id for, so the cell is failed and only an explicit
         // --retry-failed sends it again.
         const outcome = hold.fail(err);
-        if (shouldStopBatch(err)) stopped ??= err as MischiefError;
+        if (guard.failed(err)) stopCause ??= err;
         Object.assign(cell, outcome === "not_billed"
           ? { status: "planned", error: message(err) }
           : { status: "failed", error: `${message(err)} (the submit got no answer, so a job may exist: check https://openrouter.ai/activity before --retry-failed)` });
@@ -226,6 +230,7 @@ async function runCells(
         opts.onCell?.(cell, manifest);
         return;
       }
+      guard.succeeded();
       Object.assign(cell, { status: "submitted", job_id: job.id, polling_url: job.polling_url, error: undefined });
       await save();
     } else {
@@ -249,8 +254,12 @@ async function runCells(
     opts.onCell?.(cell, manifest);
   });
   await saving;
-  if (stopped) {
-    throw new MischiefError(`Stopped: OpenRouter refused the submit (${stopped.message}). Check the key and credits; the rest of the cells are still planned.`, stopped.status);
+  if (guard.stopped) {
+    const status = stopCause instanceof MischiefError ? stopCause.status : undefined;
+    const why = shouldStopBatch(stopCause)
+      ? `OpenRouter refused the submit (${message(stopCause)}). Check the key and credits`
+      : `submits kept failing (${message(stopCause)}), so OpenRouter may be down or rate limiting. Check https://openrouter.ai/activity for failed submits that were billed, then run again later`;
+    throw new MischiefError(`Stopped: ${why}; the cells not sent are still planned.`, status);
   }
   return manifest;
 }
