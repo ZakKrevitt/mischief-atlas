@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion atlas</title>
+<style>
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/bricolage-400.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/bricolage-600.woff2") format("woff2"); }
+:root {
+  /* A dark slate wall, taken from the ink line of the drawings, so the colour lives in the clips. */
+  --paper: #1d2027;
+  --paper-deep: #2a2e37;
+  --ink: #f3f1ec;
+  --ink-soft: #b8b5ad;
+  --rust: #f29a55;
+  --rule: #3a3f4a;
+  --radius: 6px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1rem/1.5 "Bricolage Grotesque", ui-sans-serif, sans-serif; font-style: normal; }
+::selection { background: var(--ink); color: var(--paper); }
+a { color: var(--rust); text-underline-offset: 0.2em; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+header { display: grid; gap: clamp(24px, 4vw, 56px); grid-template-columns: minmax(0, 1fr); padding: clamp(32px, 6vw, 72px) 0 clamp(24px, 4vw, 48px); border-bottom: 1px solid var(--rule); }
+@media (min-width: 900px) { header { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; } }
+h1 { font-weight: 600; font-size: clamp(2.6rem, 7vw, 5.5rem); line-height: 0.95; letter-spacing: -0.035em; margin: 0 0 20px; text-wrap: balance; }
+.lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); max-width: 46ch; margin: 0 0 20px; color: var(--ink-soft); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.note { margin: 14px 0 0; font-size: 0.9rem; color: var(--rust); }
+.start { margin: 0; }
+.start img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--paper-deep); }
+.start figcaption { margin-top: 8px; font-size: 0.85rem; color: var(--ink-soft); }
+section { padding: clamp(32px, 5vw, 56px) 0 8px; }
+h2 { font-weight: 600; font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.02em; margin: 0 0 20px; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.cell { display: flex; flex-direction: column; gap: 10px; }
+.frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--paper-deep); }
+.frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.frame .empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; font-size: 0.9rem; color: var(--ink-soft); }
+.frame.failed .empty { color: var(--rust); }
+.verb { font-weight: 600; font-size: 1.15rem; line-height: 1.2; margin: 0; }
+.prompt { margin: 0; font-size: 0.92rem; color: var(--ink-soft); }
+.meta { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.82rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.copy { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 14px; min-height: 32px; cursor: pointer; }
+.copy:hover { border-color: var(--ink); }
+.copy:active { background: var(--paper-deep); }
+footer { margin-top: 56px; padding: 24px 0 48px; border-top: 1px solid var(--rule); font-size: 0.85rem; color: var(--ink-soft); }
+@media (prefers-reduced-motion: reduce) { .frame video { cursor: pointer; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Motion atlas</h1>
+      <p class="lede">One start image, animated once per motion verb. Each clip shows what tbc/mischief-1 does with that prompt; copy the prompt to reuse the move.</p>
+      <ul class="facts"><li>50 verbs</li><li>tbc/mischief-1</li><li>3 s at 480p</li><li>seed 7</li><li>$0.75 for 50 clips</li></ul>
+    </div>
+    <figure class="start">
+      <img src="start.png" alt="The start image every clip begins from" width="832" height="480">
+      <figcaption>The first frame of every clip</figcaption>
+    </figure>
+  </header>
+    <section aria-labelledby="g-camera">
+      <h2 id="g-camera">Camera</h2>
+      <ul class="grid">
+        <li class="cell" id="push-in">
+          <div class="frame"><video src="web/push-in.mp4" poster="web/push-in.jpg" muted loop playsinline preload="none" aria-label="Push in: The camera pushes in slowly toward the character&#39;s face. The character holds still."></video></div>
+          <h3 class="verb">Push in</h3>
+          <p class="prompt">The camera pushes in slowly toward the character&#39;s face. The character holds still.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera pushes in slowly toward the character&#39;s face. The character holds still.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+        <li class="cell" id="pull-out">
+          <div class="frame"><video src="web/pull-out.mp4" poster="web/pull-out.jpg" muted loop playsinline preload="none" aria-label="Pull out: The camera pulls back slowly until the whole character is small in the frame."></video></div>
+          <h3 class="verb">Pull out</h3>
+          <p class="prompt">The camera pulls back slowly until the whole character is small in the frame.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera pulls back slowly until the whole character is small in the frame.">Copy prompt</button><span>$0.015 · 21 s</span></div>
+        </li>
+        <li class="cell" id="pan-left">
+          <div class="frame"><video src="web/pan-left.mp4" poster="web/pan-left.jpg" muted loop playsinline preload="none" aria-label="Pan left: The camera pans smoothly to the left past the character at an even speed."></video></div>
+          <h3 class="verb">Pan left</h3>
+          <p class="prompt">The camera pans smoothly to the left past the character at an even speed.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera pans smoothly to the left past the character at an even speed.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="pan-right">
+          <div class="frame"><video src="web/pan-right.mp4" poster="web/pan-right.jpg" muted loop playsinline preload="none" aria-label="Pan right: The camera pans smoothly to the right past the character at an even speed."></video></div>
+          <h3 class="verb">Pan right</h3>
+          <p class="prompt">The camera pans smoothly to the right past the character at an even speed.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera pans smoothly to the right past the character at an even speed.">Copy prompt</button><span>$0.015 · 25 s</span></div>
+        </li>
+        <li class="cell" id="tilt-up">
+          <div class="frame"><video src="web/tilt-up.mp4" poster="web/tilt-up.jpg" muted loop playsinline preload="none" aria-label="Tilt up: The camera tilts up slowly from the character&#39;s feet to the top of its head."></video></div>
+          <h3 class="verb">Tilt up</h3>
+          <p class="prompt">The camera tilts up slowly from the character&#39;s feet to the top of its head.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera tilts up slowly from the character&#39;s feet to the top of its head.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="tilt-down">
+          <div class="frame"><video src="web/tilt-down.mp4" poster="web/tilt-down.jpg" muted loop playsinline preload="none" aria-label="Tilt down: The camera tilts down slowly from the top of the character&#39;s head to its feet."></video></div>
+          <h3 class="verb">Tilt down</h3>
+          <p class="prompt">The camera tilts down slowly from the top of the character&#39;s head to its feet.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera tilts down slowly from the top of the character&#39;s head to its feet.">Copy prompt</button><span>$0.015 · 20 s</span></div>
+        </li>
+        <li class="cell" id="orbit">
+          <div class="frame"><video src="web/orbit.mp4" poster="web/orbit.jpg" muted loop playsinline preload="none" aria-label="Orbit: The camera orbits a half turn around the character, keeping it centered, showing its side and back."></video></div>
+          <h3 class="verb">Orbit</h3>
+          <p class="prompt">The camera orbits a half turn around the character, keeping it centered, showing its side and back.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera orbits a half turn around the character, keeping it centered, showing its side and back.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+        <li class="cell" id="crane-up">
+          <div class="frame"><video src="web/crane-up.mp4" poster="web/crane-up.jpg" muted loop playsinline preload="none" aria-label="Crane up: The camera rises straight up, ending in a high angle looking down on the top of the character."></video></div>
+          <h3 class="verb">Crane up</h3>
+          <p class="prompt">The camera rises straight up, ending in a high angle looking down on the top of the character.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera rises straight up, ending in a high angle looking down on the top of the character.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="dolly-zoom">
+          <div class="frame"><video src="web/dolly-zoom.mp4" poster="web/dolly-zoom.jpg" muted loop playsinline preload="none" aria-label="Dolly zoom: Dolly zoom: the character stays the same size while the backdrop seems to stretch away behind it."></video></div>
+          <h3 class="verb">Dolly zoom</h3>
+          <p class="prompt">Dolly zoom: the character stays the same size while the backdrop seems to stretch away behind it.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Dolly zoom: the character stays the same size while the backdrop seems to stretch away behind it.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="handheld">
+          <div class="frame"><video src="web/handheld.mp4" poster="web/handheld.jpg" muted loop playsinline preload="none" aria-label="Handheld: Handheld camera with small natural shakes and drift, as if someone is filming the character up close."></video></div>
+          <h3 class="verb">Handheld</h3>
+          <p class="prompt">Handheld camera with small natural shakes and drift, as if someone is filming the character up close.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Handheld camera with small natural shakes and drift, as if someone is filming the character up close.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="whip-pan">
+          <div class="frame"><video src="web/whip-pan.mp4" poster="web/whip-pan.jpg" muted loop playsinline preload="none" aria-label="Whip pan: The camera holds, then whips fast to the right with heavy motion blur, and whips back to the character."></video></div>
+          <h3 class="verb">Whip pan</h3>
+          <p class="prompt">The camera holds, then whips fast to the right with heavy motion blur, and whips back to the character.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera holds, then whips fast to the right with heavy motion blur, and whips back to the character.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="roll">
+          <div class="frame"><video src="web/roll.mp4" poster="web/roll.jpg" muted loop playsinline preload="none" aria-label="Roll: The camera rolls slowly clockwise until the character is tilted at a steep angle."></video></div>
+          <h3 class="verb">Roll</h3>
+          <p class="prompt">The camera rolls slowly clockwise until the character is tilted at a steep angle.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The camera rolls slowly clockwise until the character is tilted at a steep angle.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="g-character">
+      <h2 id="g-character">Character</h2>
+      <ul class="grid">
+        <li class="cell" id="wake-up">
+          <div class="frame"><video src="web/wake-up.mp4" poster="web/wake-up.jpg" muted loop playsinline preload="none" aria-label="Wake up: The character slowly opens its eyes, lifts its head and looks around, as if waking up."></video></div>
+          <h3 class="verb">Wake up</h3>
+          <p class="prompt">The character slowly opens its eyes, lifts its head and looks around, as if waking up.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character slowly opens its eyes, lifts its head and looks around, as if waking up.">Copy prompt</button><span>$0.015 · 13 s</span></div>
+        </li>
+        <li class="cell" id="yawn">
+          <div class="frame"><video src="web/yawn.mp4" poster="web/yawn.jpg" muted loop playsinline preload="none" aria-label="Yawn: The character gives a huge, slow yawn and smacks its lips."></video></div>
+          <h3 class="verb">Yawn</h3>
+          <p class="prompt">The character gives a huge, slow yawn and smacks its lips.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character gives a huge, slow yawn and smacks its lips.">Copy prompt</button><span>$0.015 · 21 s</span></div>
+        </li>
+        <li class="cell" id="blink">
+          <div class="frame"><video src="web/blink.mp4" poster="web/blink.jpg" muted loop playsinline preload="none" aria-label="Blink: The character blinks twice, slowly. Everything else stays still."></video></div>
+          <h3 class="verb">Blink</h3>
+          <p class="prompt">The character blinks twice, slowly. Everything else stays still.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character blinks twice, slowly. Everything else stays still.">Copy prompt</button><span>$0.015 · 25 s</span></div>
+        </li>
+        <li class="cell" id="stretch">
+          <div class="frame"><video src="web/stretch.mp4" poster="web/stretch.jpg" muted loop playsinline preload="none" aria-label="Stretch: The character stretches both arms high overhead, then lets them drop."></video></div>
+          <h3 class="verb">Stretch</h3>
+          <p class="prompt">The character stretches both arms high overhead, then lets them drop.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character stretches both arms high overhead, then lets them drop.">Copy prompt</button><span>$0.015 · 24 s</span></div>
+        </li>
+        <li class="cell" id="wave">
+          <div class="frame"><video src="web/wave.mp4" poster="web/wave.jpg" muted loop playsinline preload="none" aria-label="Wave: The character raises one hand and waves at the camera."></video></div>
+          <h3 class="verb">Wave</h3>
+          <p class="prompt">The character raises one hand and waves at the camera.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character raises one hand and waves at the camera.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="nod">
+          <div class="frame"><video src="web/nod.mp4" poster="web/nod.jpg" muted loop playsinline preload="none" aria-label="Nod: The character nods slowly twice, as if agreeing."></video></div>
+          <h3 class="verb">Nod</h3>
+          <p class="prompt">The character nods slowly twice, as if agreeing.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character nods slowly twice, as if agreeing.">Copy prompt</button><span>$0.015 · 30 s</span></div>
+        </li>
+        <li class="cell" id="shake-head">
+          <div class="frame"><video src="web/shake-head.mp4" poster="web/shake-head.jpg" muted loop playsinline preload="none" aria-label="Shake head: The character shakes its head side to side, saying no."></video></div>
+          <h3 class="verb">Shake head</h3>
+          <p class="prompt">The character shakes its head side to side, saying no.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character shakes its head side to side, saying no.">Copy prompt</button><span>$0.015 · 25 s</span></div>
+        </li>
+        <li class="cell" id="shrug">
+          <div class="frame"><video src="web/shrug.mp4" poster="web/shrug.jpg" muted loop playsinline preload="none" aria-label="Shrug: The character shrugs, raising both shoulders and opening its hands."></video></div>
+          <h3 class="verb">Shrug</h3>
+          <p class="prompt">The character shrugs, raising both shoulders and opening its hands.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character shrugs, raising both shoulders and opening its hands.">Copy prompt</button><span>$0.015 · 25 s</span></div>
+        </li>
+        <li class="cell" id="look-around">
+          <div class="frame"><video src="web/look-around.mp4" poster="web/look-around.jpg" muted loop playsinline preload="none" aria-label="Look around: The character turns its head left, then right, curiously looking around."></video></div>
+          <h3 class="verb">Look around</h3>
+          <p class="prompt">The character turns its head left, then right, curiously looking around.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character turns its head left, then right, curiously looking around.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="dance">
+          <div class="frame"><video src="web/dance.mp4" poster="web/dance.jpg" muted loop playsinline preload="none" aria-label="Dance: The character starts dancing, bouncing to a beat and swinging its arms."></video></div>
+          <h3 class="verb">Dance</h3>
+          <p class="prompt">The character starts dancing, bouncing to a beat and swinging its arms.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character starts dancing, bouncing to a beat and swinging its arms.">Copy prompt</button><span>$0.015 · 24 s</span></div>
+        </li>
+        <li class="cell" id="jump">
+          <div class="frame"><video src="web/jump.mp4" poster="web/jump.jpg" muted loop playsinline preload="none" aria-label="Jump: The character crouches and hops straight up, then lands with a soft bounce."></video></div>
+          <h3 class="verb">Jump</h3>
+          <p class="prompt">The character crouches and hops straight up, then lands with a soft bounce.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character crouches and hops straight up, then lands with a soft bounce.">Copy prompt</button><span>$0.015 · 25 s</span></div>
+        </li>
+        <li class="cell" id="sneeze">
+          <div class="frame"><video src="web/sneeze.mp4" poster="web/sneeze.jpg" muted loop playsinline preload="none" aria-label="Sneeze: The character winds up and sneezes hard, jolting forward."></video></div>
+          <h3 class="verb">Sneeze</h3>
+          <p class="prompt">The character winds up and sneezes hard, jolting forward.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character winds up and sneezes hard, jolting forward.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="startle">
+          <div class="frame"><video src="web/startle.mp4" poster="web/startle.jpg" muted loop playsinline preload="none" aria-label="Startle: The character is startled: eyes go wide and it jumps back in surprise."></video></div>
+          <h3 class="verb">Startle</h3>
+          <p class="prompt">The character is startled: eyes go wide and it jumps back in surprise.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character is startled: eyes go wide and it jumps back in surprise.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="doze">
+          <div class="frame"><video src="web/doze.mp4" poster="web/doze.jpg" muted loop playsinline preload="none" aria-label="Doze off: The character&#39;s eyelids droop and its head slowly drops as it falls asleep."></video></div>
+          <h3 class="verb">Doze off</h3>
+          <p class="prompt">The character&#39;s eyelids droop and its head slowly drops as it falls asleep.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character&#39;s eyelids droop and its head slowly drops as it falls asleep.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="bow">
+          <div class="frame"><video src="web/bow.mp4" poster="web/bow.jpg" muted loop playsinline preload="none" aria-label="Bow: The character bows politely from the waist, then straightens up."></video></div>
+          <h3 class="verb">Bow</h3>
+          <p class="prompt">The character bows politely from the waist, then straightens up.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character bows politely from the waist, then straightens up.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="walk">
+          <div class="frame"><video src="web/walk.mp4" poster="web/walk.jpg" muted loop playsinline preload="none" aria-label="Walk: The character walks a few steps toward the camera with a waddling gait."></video></div>
+          <h3 class="verb">Walk</h3>
+          <p class="prompt">The character walks a few steps toward the camera with a waddling gait.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character walks a few steps toward the camera with a waddling gait.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="g-material">
+      <h2 id="g-material">Material</h2>
+      <ul class="grid">
+        <li class="cell" id="bristle">
+          <div class="frame"><video src="web/bristle.mp4" poster="web/bristle.jpg" muted loop playsinline preload="none" aria-label="Bristle: The fibres of the character&#39;s surface bristle and stand up, then settle back down."></video></div>
+          <h3 class="verb">Bristle</h3>
+          <p class="prompt">The fibres of the character&#39;s surface bristle and stand up, then settle back down.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The fibres of the character&#39;s surface bristle and stand up, then settle back down.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="unravel">
+          <div class="frame"><video src="web/unravel.mp4" poster="web/unravel.jpg" muted loop playsinline preload="none" aria-label="Unravel: A loose thread pulls free and part of the character slowly unravels."></video></div>
+          <h3 class="verb">Unravel</h3>
+          <p class="prompt">A loose thread pulls free and part of the character slowly unravels.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="A loose thread pulls free and part of the character slowly unravels.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="knit">
+          <div class="frame"><video src="web/knit.mp4" poster="web/knit.jpg" muted loop playsinline preload="none" aria-label="Knit: Soft strands weave and knit themselves together, adding a scarf around the character&#39;s neck."></video></div>
+          <h3 class="verb">Knit</h3>
+          <p class="prompt">Soft strands weave and knit themselves together, adding a scarf around the character&#39;s neck.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Soft strands weave and knit themselves together, adding a scarf around the character&#39;s neck.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="squish">
+          <div class="frame"><video src="web/squish.mp4" poster="web/squish.jpg" muted loop playsinline preload="none" aria-label="Squish: The character squashes down short and wide like a soft cushion, then springs back to its full height."></video></div>
+          <h3 class="verb">Squish</h3>
+          <p class="prompt">The character squashes down short and wide like a soft cushion, then springs back to its full height.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character squashes down short and wide like a soft cushion, then springs back to its full height.">Copy prompt</button><span>$0.015 · 26 s</span></div>
+        </li>
+        <li class="cell" id="sag">
+          <div class="frame"><video src="web/sag.mp4" poster="web/sag.jpg" muted loop playsinline preload="none" aria-label="Sag: The character slowly sags and slumps like a soft toy losing its stuffing."></video></div>
+          <h3 class="verb">Sag</h3>
+          <p class="prompt">The character slowly sags and slumps like a soft toy losing its stuffing.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character slowly sags and slumps like a soft toy losing its stuffing.">Copy prompt</button><span>$0.015 · 31 s</span></div>
+        </li>
+        <li class="cell" id="shed">
+          <div class="frame"><video src="web/shed.mp4" poster="web/shed.jpg" muted loop playsinline preload="none" aria-label="Shed: Tiny fluffy fibres drift off the character and float in the air around it."></video></div>
+          <h3 class="verb">Shed</h3>
+          <p class="prompt">Tiny fluffy fibres drift off the character and float in the air around it.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Tiny fluffy fibres drift off the character and float in the air around it.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="spring">
+          <div class="frame"><video src="web/spring.mp4" poster="web/spring.jpg" muted loop playsinline preload="none" aria-label="Spring: Any loose, springy parts of the character bounce and boing like springs."></video></div>
+          <h3 class="verb">Spring</h3>
+          <p class="prompt">Any loose, springy parts of the character bounce and boing like springs.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Any loose, springy parts of the character bounce and boing like springs.">Copy prompt</button><span>$0.015 · 26 s</span></div>
+        </li>
+        <li class="cell" id="glint">
+          <div class="frame"><video src="web/glint.mp4" poster="web/glint.jpg" muted loop playsinline preload="none" aria-label="Glint: Light sweeps across the character and shiny parts catch it with a bright glint."></video></div>
+          <h3 class="verb">Glint</h3>
+          <p class="prompt">Light sweeps across the character and shiny parts catch it with a bright glint.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Light sweeps across the character and shiny parts catch it with a bright glint.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="static">
+          <div class="frame"><video src="web/static.mp4" poster="web/static.jpg" muted loop playsinline preload="none" aria-label="Static: Static electricity makes every fibre on the character stand on end, crackling."></video></div>
+          <h3 class="verb">Static</h3>
+          <p class="prompt">Static electricity makes every fibre on the character stand on end, crackling.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Static electricity makes every fibre on the character stand on end, crackling.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="stop-motion">
+          <div class="frame"><video src="web/stop-motion.mp4" poster="web/stop-motion.jpg" muted loop playsinline preload="none" aria-label="Stop motion: The character moves in choppy stop-motion steps, like a puppet animated by hand."></video></div>
+          <h3 class="verb">Stop motion</h3>
+          <p class="prompt">The character moves in choppy stop-motion steps, like a puppet animated by hand.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character moves in choppy stop-motion steps, like a puppet animated by hand.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+        <li class="cell" id="spotlight">
+          <div class="frame"><video src="web/spotlight.mp4" poster="web/spotlight.jpg" muted loop playsinline preload="none" aria-label="Spotlight: The light dims to a single spotlight on the character, then the spotlight drifts."></video></div>
+          <h3 class="verb">Spotlight</h3>
+          <p class="prompt">The light dims to a single spotlight on the character, then the spotlight drifts.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The light dims to a single spotlight on the character, then the spotlight drifts.">Copy prompt</button><span>$0.015 · 21 s</span></div>
+        </li>
+        <li class="cell" id="puff">
+          <div class="frame"><video src="web/puff.mp4" poster="web/puff.jpg" muted loop playsinline preload="none" aria-label="Puff: The character pats itself and a little puff of dust and fluff bursts out."></video></div>
+          <h3 class="verb">Puff</h3>
+          <p class="prompt">The character pats itself and a little puff of dust and fluff bursts out.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character pats itself and a little puff of dust and fluff bursts out.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="g-time-and-mischief">
+      <h2 id="g-time-and-mischief">Time and mischief</h2>
+      <ul class="grid">
+        <li class="cell" id="slow-motion">
+          <div class="frame"><video src="web/slow-motion.mp4" poster="web/slow-motion.jpg" muted loop playsinline preload="none" aria-label="Slow motion: The character moves in extreme slow motion; loose fibres hang in the air."></video></div>
+          <h3 class="verb">Slow motion</h3>
+          <p class="prompt">The character moves in extreme slow motion; loose fibres hang in the air.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character moves in extreme slow motion; loose fibres hang in the air.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="freeze">
+          <div class="frame"><video src="web/freeze.mp4" poster="web/freeze.jpg" muted loop playsinline preload="none" aria-label="Freeze: The character is moving, then suddenly freezes mid-motion while the camera keeps drifting."></video></div>
+          <h3 class="verb">Freeze</h3>
+          <p class="prompt">The character is moving, then suddenly freezes mid-motion while the camera keeps drifting.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character is moving, then suddenly freezes mid-motion while the camera keeps drifting.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="melt">
+          <div class="frame"><video src="web/melt.mp4" poster="web/melt.jpg" muted loop playsinline preload="none" aria-label="Melt: The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape."></video></div>
+          <h3 class="verb">Melt</h3>
+          <p class="prompt">The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+        <li class="cell" id="wobble">
+          <div class="frame"><video src="web/wobble.mp4" poster="web/wobble.jpg" muted loop playsinline preload="none" aria-label="Wobble: The character wobbles like jelly, bouncing and settling."></video></div>
+          <h3 class="verb">Wobble</h3>
+          <p class="prompt">The character wobbles like jelly, bouncing and settling.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character wobbles like jelly, bouncing and settling.">Copy prompt</button><span>$0.015 · 19 s</span></div>
+        </li>
+        <li class="cell" id="inflate">
+          <div class="frame"><video src="web/inflate.mp4" poster="web/inflate.jpg" muted loop playsinline preload="none" aria-label="Inflate: The character inflates like a balloon and starts to float upward."></video></div>
+          <h3 class="verb">Inflate</h3>
+          <p class="prompt">The character inflates like a balloon and starts to float upward.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character inflates like a balloon and starts to float upward.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="shrink">
+          <div class="frame"><video src="web/shrink.mp4" poster="web/shrink.jpg" muted loop playsinline preload="none" aria-label="Shrink: The character shrinks to a tiny size in the middle of the frame."></video></div>
+          <h3 class="verb">Shrink</h3>
+          <p class="prompt">The character shrinks to a tiny size in the middle of the frame.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character shrinks to a tiny size in the middle of the frame.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="spin">
+          <div class="frame"><video src="web/spin.mp4" poster="web/spin.jpg" muted loop playsinline preload="none" aria-label="Spin: The character spins around on the spot like a top, faster and faster."></video></div>
+          <h3 class="verb">Spin</h3>
+          <p class="prompt">The character spins around on the spot like a top, faster and faster.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character spins around on the spot like a top, faster and faster.">Copy prompt</button><span>$0.015 · 15 s</span></div>
+        </li>
+        <li class="cell" id="levitate">
+          <div class="frame"><video src="web/levitate.mp4" poster="web/levitate.jpg" muted loop playsinline preload="none" aria-label="Levitate: The character lifts off the ground and floats upward, turning slowly in the air."></video></div>
+          <h3 class="verb">Levitate</h3>
+          <p class="prompt">The character lifts off the ground and floats upward, turning slowly in the air.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character lifts off the ground and floats upward, turning slowly in the air.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+        <li class="cell" id="glitch">
+          <div class="frame"><video src="web/glitch.mp4" poster="web/glitch.jpg" muted loop playsinline preload="none" aria-label="Glitch: The picture glitches: slices of the frame jump sideways and colours split, then snap back."></video></div>
+          <h3 class="verb">Glitch</h3>
+          <p class="prompt">The picture glitches: slices of the frame jump sideways and colours split, then snap back.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The picture glitches: slices of the frame jump sideways and colours split, then snap back.">Copy prompt</button><span>$0.015 · 20 s</span></div>
+        </li>
+        <li class="cell" id="multiply">
+          <div class="frame"><video src="web/multiply.mp4" poster="web/multiply.jpg" muted loop playsinline preload="none" aria-label="Multiply: Copies of the character pop into view one by one beside it until there are four."></video></div>
+          <h3 class="verb">Multiply</h3>
+          <p class="prompt">Copies of the character pop into view one by one beside it until there are four.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="Copies of the character pop into view one by one beside it until there are four.">Copy prompt</button><span>$0.015 · 14 s</span></div>
+        </li>
+      </ul>
+    </section>
+  <footer>Made with mischief-atlas. Wall time 908 s across 50 clips. The seed is sent with every clip, but mischief does not promise the same clip twice.</footer>
+</div>
+<p class="sr-only" id="copied" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
+<script>
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const videos = document.querySelectorAll("video");
+if (reduce) {
+  videos.forEach((v) => {
+    v.removeAttribute("autoplay");
+    v.addEventListener("click", () => (v.paused ? v.play() : v.pause()));
+  });
+} else if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause();
+  }, { rootMargin: "200px" });
+  videos.forEach((v) => io.observe(v));
+}
+const live = document.getElementById("copied");
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".copy");
+  if (!btn) return;
+  try {
+    await navigator.clipboard.writeText(btn.dataset.prompt);
+    btn.textContent = "Copied";
+    live.textContent = "Prompt copied";
+  } catch {
+    btn.textContent = "Select the prompt to copy";
+  }
+  setTimeout(() => (btn.textContent = "Copy prompt"), 1600);
+});
+</script>
+</body>
+</html>
