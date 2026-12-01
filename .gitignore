@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+media/probe/
+*.log
+.DS_Store
+# Full-size clips and scratch files stay local; the page uses the light copies in web/.
+media/atlas/*/clips/
+media/atlas/*/.offline/
+media/atlas/*/.tiles/
+media/atlas/*/atlas.json.tmp
+media/atlas/*-offline/
