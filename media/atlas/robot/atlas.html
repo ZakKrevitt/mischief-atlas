@@ -58,8 +58,7 @@ footer { margin-top: 56px; padding: 24px 0 48px; border-top: 1px solid var(--rul
     <div>
       <h1>Motion atlas</h1>
       <p class="lede">One start image, animated once per motion verb. Each clip shows what tbc/mischief-1 does with that prompt; copy the prompt to reuse the move.</p>
-      <ul class="facts"><li>50 verbs</li><li>tbc/mischief-1</li><li>3 s at 480p</li><li>seed 7</li><li>$0.72 for 48 clips</li></ul>
-      <p class="note">2 failed at OpenRouter; rerun with --retry-failed to try them again.</p>
+      <ul class="facts"><li>50 verbs</li><li>tbc/mischief-1</li><li>3 s at 480p</li><li>seed 7</li><li>$0.75 for 50 clips</li></ul>
     </div>
     <figure class="start">
       <img src="start.png" alt="The start image every clip begins from" width="832" height="480">
@@ -266,10 +265,10 @@ footer { margin-top: 56px; padding: 24px 0 48px; border-top: 1px solid var(--rul
           <div class="meta"><button type="button" class="copy" data-prompt="Soft strands weave and knit themselves together, adding a scarf around the character&#39;s neck.">Copy prompt</button><span>$0.015 · 14 s</span></div>
         </li>
         <li class="cell" id="squish">
-          <div class="frame failed"><p class="empty">Failed: Job gen-vid-1796086827-CISd3wU7f32XLkTMAGpO failed: the prompt was blocked by the content policy</p></div>
+          <div class="frame"><video src="web/squish.mp4" poster="web/squish.jpg" muted loop playsinline preload="none" aria-label="Squish: The character squashes down short and wide like a soft cushion, then springs back to its full height."></video></div>
           <h3 class="verb">Squish</h3>
-          <p class="prompt">An unseen hand presses down on the character&#39;s head, squishing it soft, and it springs back.</p>
-          <div class="meta"><button type="button" class="copy" data-prompt="An unseen hand presses down on the character&#39;s head, squishing it soft, and it springs back.">Copy prompt</button><span></span></div>
+          <p class="prompt">The character squashes down short and wide like a soft cushion, then springs back to its full height.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character squashes down short and wide like a soft cushion, then springs back to its full height.">Copy prompt</button><span>$0.015 · 26 s</span></div>
         </li>
         <li class="cell" id="sag">
           <div class="frame"><video src="web/sag.mp4" poster="web/sag.jpg" muted loop playsinline preload="none" aria-label="Sag: The character slowly sags and slumps like a soft toy losing its stuffing."></video></div>
@@ -337,10 +336,10 @@ footer { margin-top: 56px; padding: 24px 0 48px; border-top: 1px solid var(--rul
           <div class="meta"><button type="button" class="copy" data-prompt="The character is moving, then suddenly freezes mid-motion while the camera keeps drifting.">Copy prompt</button><span>$0.015 · 14 s</span></div>
         </li>
         <li class="cell" id="melt">
-          <div class="frame failed"><p class="empty">Failed: Job gen-vid-1796086888-0nUZmzZZi2EDAtMgPXrV failed: the prompt was blocked by the content policy</p></div>
+          <div class="frame"><video src="web/melt.mp4" poster="web/melt.jpg" muted loop playsinline preload="none" aria-label="Melt: The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape."></video></div>
           <h3 class="verb">Melt</h3>
-          <p class="prompt">The character slowly melts and droops downward like warm wax.</p>
-          <div class="meta"><button type="button" class="copy" data-prompt="The character slowly melts and droops downward like warm wax.">Copy prompt</button><span></span></div>
+          <p class="prompt">The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape.</p>
+          <div class="meta"><button type="button" class="copy" data-prompt="The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape.">Copy prompt</button><span>$0.015 · 15 s</span></div>
         </li>
         <li class="cell" id="wobble">
           <div class="frame"><video src="web/wobble.mp4" poster="web/wobble.jpg" muted loop playsinline preload="none" aria-label="Wobble: The character wobbles like jelly, bouncing and settling."></video></div>
@@ -386,7 +385,7 @@ footer { margin-top: 56px; padding: 24px 0 48px; border-top: 1px solid var(--rul
         </li>
       </ul>
     </section>
-  <footer>Made with mischief-atlas. Wall time 868 s across 48 clips. The seed is sent with every clip, but mischief does not promise the same clip twice.</footer>
+  <footer>Made with mischief-atlas. Wall time 908 s across 50 clips. The seed is sent with every clip, but mischief does not promise the same clip twice.</footer>
 </div>
 <p class="sr-only" id="copied" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
 <script>

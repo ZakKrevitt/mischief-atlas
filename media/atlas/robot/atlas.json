@@ -415,12 +415,14 @@
       "id": "squish",
       "verb": "Squish",
       "group": "Material",
-      "prompt": "An unseen hand presses down on the character's head, squishing it soft, and it springs back.",
-      "status": "failed",
-      "job_id": "gen-vid-1796086827-CISd3wU7f32XLkTMAGpO",
-      "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1796086827-CISd3wU7f32XLkTMAGpO",
-      "error": "Job gen-vid-1796086827-CISd3wU7f32XLkTMAGpO failed: the prompt was blocked by the content policy",
-      "wall_time_s": 8.7
+      "prompt": "The character squashes down short and wide like a soft cushion, then springs back to its full height.",
+      "status": "done",
+      "job_id": "gen-vid-1796087558-HAjDAoIZsNRYUt31uco0",
+      "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1796087558-HAjDAoIZsNRYUt31uco0",
+      "wall_time_s": 25.7,
+      "clip": "clips/squish.mp4",
+      "cost_usd": 0.015,
+      "cost_estimated": false
     },
     {
       "id": "sag",
@@ -556,12 +558,14 @@
       "id": "melt",
       "verb": "Melt",
       "group": "Time and mischief",
-      "prompt": "The character slowly melts and droops downward like warm wax.",
-      "status": "failed",
-      "job_id": "gen-vid-1796086888-0nUZmzZZi2EDAtMgPXrV",
-      "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1796086888-0nUZmzZZi2EDAtMgPXrV",
-      "error": "Job gen-vid-1796086888-0nUZmzZZi2EDAtMgPXrV failed: the prompt was blocked by the content policy",
-      "wall_time_s": 13.1
+      "prompt": "The character goes soft and droops slowly toward the ground like a candle in the sun, then pops back into shape.",
+      "status": "done",
+      "job_id": "gen-vid-1796087558-DsgK0TchSPHjHYW3B2bZ",
+      "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1796087558-DsgK0TchSPHjHYW3B2bZ",
+      "wall_time_s": 14.6,
+      "clip": "clips/melt.mp4",
+      "cost_usd": 0.015,
+      "cost_estimated": false
     },
     {
       "id": "wobble",
