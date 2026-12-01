@@ -13,7 +13,7 @@ It returns 3 or 5 second 16:9 clips at 480p or 720p, with no audio.
 The API is async: POST /api/v1/videos, poll the returned polling_url until status is
 completed, then download /api/v1/videos/{id}/content?index=0 (within 24 hours).
 Read the key from OPENROUTER_API_KEY in .env and never hardcode it.
-Run at most 3 clips at a time, ask before spending more than $5, stop hard at $20.
+Run at most 3 clips at a time.
 Save each job id as soon as it is submitted, so a rerun polls it instead of paying again.
 Show the cost and wall time of every clip and the total.
 ```

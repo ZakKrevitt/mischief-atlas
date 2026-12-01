@@ -25,7 +25,7 @@ It returns 3 or 5 second 16:9 clips at 480p or 720p, with no audio.
 The API is async: POST /api/v1/videos, poll the returned polling_url until status is
 completed, then download /api/v1/videos/{id}/content?index=0 (within 24 hours).
 Read the key from OPENROUTER_API_KEY in .env and never hardcode it.
-Run at most 3 clips at a time, ask before spending more than $5, stop hard at $20.
+Run at most 3 clips at a time.
 Save each job id as soon as it is submitted, so a rerun polls it instead of paying again.
 Show the cost and wall time of every clip and the total.
 ```
@@ -119,7 +119,7 @@ The atlas is a reference, not a finished film. mischief makes quick, cheap 16:9 
 ```text
 src/mischief.ts        the shared client (copied from mischief-template)
 src/app/verbs.ts       the 50 verbs and their prompts
-src/app/atlas.ts       the run: cell states, resume, spend guard, three at a time
+src/app/atlas.ts       the run: cell states, resume, batch guard, three at a time
 src/app/page.ts        the static page
 src/app/media.ts       ffmpeg: web clips, grid image, GIFs, offline placeholders
 src/app/build.ts       turns an atlas folder into the page, grid and GIFs

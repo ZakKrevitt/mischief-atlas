@@ -120,22 +120,6 @@ test("failed cells are only resubmitted with retryFailed", async () => {
   assert.equal(manifest.cells[0]!.status, "done");
 });
 
-test("the spend guard stops a run before any submit", async () => {
-  const { dir, manifest } = await fixture(VERBS);
-  const hard = fakeEngine();
-  await assert.rejects(runAtlas(dir, manifest, { engine: hard.engine, hardStopUsd: 1 }), /hard stop/);
-  assert.equal(hard.log.submits.length, 0);
-
-  const declined = fakeEngine();
-  let asked = 0;
-  await assert.rejects(
-    runAtlas(dir, manifest, { engine: declined.engine, confirmAboveUsd: 1, confirm: () => (asked++, false) }),
-    /not confirmed/,
-  );
-  assert.equal(asked, 1);
-  assert.equal(declined.log.submits.length, 0);
-});
-
 test("--only limits the run to the named cells", async () => {
   const { dir, manifest } = await fixture();
   const { engine, log } = fakeEngine();
@@ -203,14 +187,12 @@ test("makeStill reads the image out of the chat response", async () => {
   await assert.rejects(makeStill("a village", { apiKey: "test-key" }), /No image in the response/);
 });
 
-test("a confirmed run above the confirm line goes ahead, and rejected submits fail their cell without stopping the run", async () => {
+test("a run submits every pending cell once, without asking", async () => {
   const { dir, manifest } = await fixture(VERBS.slice(0, 6));
   const { engine, log } = fakeEngine();
-  let asked = 0;
-  await runAtlas(dir, manifest, { engine, confirmAboveUsd: 0.1, confirm: () => (asked++, true) });
-  assert.equal(asked, 1);
+  await runAtlas(dir, manifest, { engine });
   assert.equal(log.submits.length, 6);
-
+  assert.ok(manifest.cells.every((c) => c.status === "done"));
 });
 
 function rejectingEngine(status: number) {
